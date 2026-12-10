@@ -21,3 +21,12 @@ Pegboard 是一个 Windows 个人工作台，功能都做成插件。这个仓�
 ## 标识和发布
 
 一个插件一个文件夹，文件夹名就是插件标识。每个插件单独发布：标签 `<标识>-v<版本>`，附件 `<标识>-<版本>.zip`。这些规则在第一次发布后不改，详见接入约定的“标识和发布”。
+
+## 许可证
+
+本仓库按 [GNU 通用公共许可证第 3 版](LICENSE)（`GPL-3.0-only`）发布，包括接入约定、开发工具包、模板和插件。工具包和模板也是 GPL-3.0：用它们写的插件，发布时同样要用 GPL-3.0。
+
+第三方的部分按各自的许可证使用，都和 GPL-3.0 兼容：
+
+- 待办的图标来自 [Remix Icon](https://remixicon.com) 4.8.0，按 Apache-2.0 使用，许可证见 [`plugins/todo/public/remixicon-license.txt`](plugins/todo/public/remixicon-license.txt)。Remix Icon 从 4.9.0 起改用自己的许可证，它的限制和 GPL-3.0 不兼容，所以不要从 4.9.0 及以后的版本拷图标。
+- 插件打包时，Vite 把打进页面的第三方库（比如 React 和 React Aria）的许可证写进 `licenses.md`，随 ZIP 一起发布。ZIP 里还有 GPL-3.0 的全文 `LICENSE`。待办 0.0.1 发布在加许可证之前，它的 ZIP 里没有这些文件，从下一版起都有。

@@ -1,5 +1,6 @@
 {
   "name": "todo",
+  "license": "GPL-3.0-only",
   "private": true,
   "type": "module",
   "description": "Pegboard 的待办插件。",

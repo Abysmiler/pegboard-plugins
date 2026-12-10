@@ -10,5 +10,7 @@ export default defineConfig({
     assetsInlineLimit: 0,
     modulePreload: { polyfill: false },
     target: 'es2023',
+    // The licenses of the bundled libraries (React is MIT, React Aria Apache-2.0) go into the ZIP as licenses.md.
+    license: { fileName: 'licenses.md' },
   },
 });

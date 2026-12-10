@@ -1,5 +1,6 @@
-// Icons by Remix Icon (https://remixicon.com), Remix Icon License 1.0: free to use as part of a larger product.
-// Only the outlines this plugin uses, copied from @remixicon/react 4.9 so the plugin works offline without the package.
+/*! Icons by Remix Icon (https://remixicon.com), Apache License 2.0. The outlines below are the ones in
+ * @remixicon/react 4.8.0, the last release under that license; Remix Icon 4.9.0 and later use the Remix Icon
+ * License, which does not fit GPL-3.0. Grip is drawn here. Copied in so the plugin works offline without the package. */
 import type { SVGProps } from 'react';
 
 type Props = SVGProps<SVGSVGElement> & { size?: number };

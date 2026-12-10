@@ -52,6 +52,8 @@ task?.done('已导出');
 - `npm run build -w plugins/<标识>`：类型检查，然后构建到 `dist`。
 - `npm run pack -w plugins/<标识>`：构建后按 Pegboard 的规则检查 `dist`，写出 `plugins/<标识>/out/<标识>-<版本>.zip`，打出大小和 SHA-256。同一份文件打出来的 ZIP 字节完全相同。
 
+构建时，Vite 把打进页面的第三方库的许可证写进 `dist/licenses.md`（模板已经设好 `build.license`），它会跟着进 ZIP。`public/` 里的 `LICENSE` 是 GPL-3.0 的全文，也跟着进 ZIP。从别处拷进源码的代码或图标不算依赖，不会写进 `licenses.md`：把它们的许可证放进 `public/`，并确认和本仓库的 GPL-3.0 兼容。
+
 打好的 ZIP 在 Pegboard 里用“从 ZIP 文件安装…”装上，再试一遍。
 
 ## 发布
