@@ -1,0 +1,43 @@
+# 通用忽略：OS 杂项与本地环境文件（技术栈相关的忽略规则用框架脚手架生成的）
+
+# OS / 编辑器杂项
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+
+# 本地环境变量：全部忽略，只放行示例文件
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# 本地临时文件
+*.local
+*.log
+tmp/
+.cache/
+
+# Private signing and SSH keys
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+*.snk
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+keystore.properties
+signing.properties
+local.properties
+
+# Node 和构建产物
+node_modules/
+dist/
+
+# 打包出的插件 ZIP，发布时作为 GitHub 发行版的附件上传
+out/

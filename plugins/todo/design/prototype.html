@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>待办第一版 · 标准三栏</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&display=swap">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { font-family: var(--font-sans, Inter, "Microsoft YaHei UI", system-ui, sans-serif); color: var(--foreground, #171717); background: var(--background, #fff); font-size: 13px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; }
+.bar .lbl { color: var(--muted-foreground, #71717a); }
+.seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--muted, #f4f4f5); }
+.seg button { border: 0; background: none; font: inherit; color: var(--muted-foreground, #71717a); padding: 4px 10px; border-radius: 7px; cursor: pointer; }
+.seg button.on { background: var(--background, #fff); color: var(--foreground, #171717); box-shadow: 0 0 0 1px var(--border, #e4e4e7); }
+.stage { position: relative; overflow: hidden; }
+
+/* ---------- 窗口，配色取自 Pegboard 0.0.8 ---------- */
+.win {
+  --font: Inter, "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif; --mono: "Cascadia Mono", Consolas, monospace;
+  --bg: #f4f4f3; --surface: #fff; --tab-on: rgba(255,255,255,.95); --tile: #f0f0f2; --menu: #fff;
+  --ink: #0a0a0a; --ink2: #262626; --ink3: #404040; --sub: #737373; --faint: #a3a3a3;
+  --line: rgba(0,0,0,.06); --hover: rgba(0,0,0,.045); --press: rgba(0,0,0,.065); --rowhover: #fafafa;
+  --blue: #2b7fff; --dot: #fb2c36; --pri: #171717; --pri-ink: #fff; --ck: #c4c4c9; --sel: rgba(0,0,0,.32);
+  --row: 0 0 0 .5px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+  --btn: 0 0 0 .5px rgba(0,0,0,.14), 0 1px 2px rgba(0,0,0,.06);
+  --lift: 0 0 0 .5px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.04), 0 16px 32px -22px rgba(0,0,0,.22);
+  --float: 0 0 0 .5px rgba(0,0,0,.08), 0 24px 48px -20px rgba(0,0,0,.32), 0 2px 6px rgba(0,0,0,.05);
+  --tab-shadow: 0 0 0 .5px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06), 0 4px 12px -6px rgba(0,0,0,.12);
+  position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; border-radius: 12px;
+  font-family: var(--font); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.10), 0 30px 60px -20px rgba(0,0,0,.28);
+  container: win / inline-size; user-select: none;
+}
+.win.dark {
+  --bg: #131314; --surface: #222224; --tab-on: #2b2b2e; --tile: #2b2b2e; --menu: #2b2b2e;
+  --ink: #f5f5f5; --ink2: #e7e7e7; --ink3: #c9c9c9; --sub: #a1a1a6; --faint: #6f6f75;
+  --line: rgba(255,255,255,.08); --hover: rgba(255,255,255,.06); --press: rgba(255,255,255,.09); --rowhover: #272729;
+  --blue: #3d8bff; --dot: #ff4d55; --pri: #f2f2f2; --pri-ink: #111; --ck: #58585e; --sel: rgba(255,255,255,.34);
+  --row: 0 0 0 .5px rgba(255,255,255,.07), 0 1px 2px rgba(0,0,0,.3);
+  --btn: 0 0 0 .5px rgba(255,255,255,.1), 0 1px 2px rgba(0,0,0,.3);
+  --lift: 0 0 0 .5px rgba(255,255,255,.07), 0 16px 32px -20px rgba(0,0,0,.7);
+  --float: 0 0 0 .5px rgba(255,255,255,.09), 0 24px 48px -16px rgba(0,0,0,.75);
+  --tab-shadow: 0 0 0 .5px rgba(255,255,255,.08), 0 4px 12px -6px rgba(0,0,0,.6);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 30px 60px -20px rgba(0,0,0,.5);
+}
+
+/* 标签行：Pegboard 画的，不属于插件 */
+.top { height: 46px; display: flex; align-items: center; padding-left: 8px; }
+.tabs { display: flex; align-items: center; gap: 2px; }
+.tab { height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; border-radius: 10px; font-size: 13px; font-weight: 500; color: var(--sub); white-space: nowrap; }
+.tab.on { background: var(--tab-on); color: var(--ink); box-shadow: var(--tab-shadow); }
+.tab.home { width: 40px; padding: 0; justify-content: center; color: var(--ink); }
+.tab.home svg { width: 17px; height: 17px; }
+.tx { width: 20px; height: 20px; display: grid; place-items: center; color: var(--faint); font-size: 14px; }
+.tib { width: 32px; height: 32px; display: grid; place-items: center; color: var(--sub); font-size: 17px; }
+.grow { flex: 1; }
+.wc { width: 46px; height: 46px; display: grid; place-items: center; color: var(--ink3); font-size: 15px; }
+
+/* ---------- 待办 ---------- */
+.page { position: absolute; left: 0; right: 0; top: 46px; bottom: 0; display: flex; border-top: 1px solid var(--line); background: var(--bg); }
+.side { flex: none; width: 208px; display: flex; flex-direction: column; gap: 2px; padding: 40px 12px 16px 16px; border-right: 1px solid var(--line); overflow: auto; }
+.nav { height: 36px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 10px; font-size: 13.5px; color: var(--ink2); cursor: pointer; white-space: nowrap; }
+.nav:hover { background: var(--hover); }
+.nav.on { background: var(--press); color: var(--ink); font-weight: 500; }
+.nav > i { font-size: 18px; color: var(--sub); }
+.nav.on > i { color: var(--ink); }
+.nav .nm { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.nav .c { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.sl { margin: 20px 0 6px; padding: 0 10px; font-size: 12px; font-weight: 500; color: var(--faint); }
+.newl { margin-top: auto; color: var(--sub); }
+
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 34px 32px 0 48px; }
+.hd { flex: none; height: 52px; display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+.hd h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 40px; line-height: 52px; font-weight: 300; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+.hd .sub { align-self: flex-end; margin-bottom: 9px; font-size: 14px; color: var(--sub); white-space: nowrap; }
+.search { margin-left: auto; width: 260px; height: 36px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 12px; background: var(--surface); box-shadow: var(--btn); color: var(--faint); font-size: 13.5px; }
+.search:focus-within { box-shadow: 0 0 0 1px var(--sel), 0 0 0 4px var(--hover); }
+.search input, .add input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: var(--ink2); }
+.search input::placeholder, .add input::placeholder { color: var(--faint); }
+.search kbd, .k { font-family: var(--mono); font-size: 11.5px; color: var(--faint); }
+.ib { width: 36px; height: 36px; flex: none; border-radius: 10px; display: grid; place-items: center; color: var(--sub); font-size: 18px; cursor: pointer; }
+.ib:hover { background: var(--hover); color: var(--ink2); }
+
+.scroll { flex: 1; min-height: 0; overflow: auto; margin: 0 -12px; padding: 2px 12px 48px; }
+.scroll::-webkit-scrollbar { width: 12px; }
+.scroll::-webkit-scrollbar-thumb { background: var(--faint); border-radius: 99px; border: 3px solid transparent; background-clip: content-box; }
+.add { height: 50px; display: flex; align-items: center; gap: 14px; padding: 0 12px 0 16px; border-radius: 12px; background: var(--surface); box-shadow: var(--row); color: var(--faint); font-size: 14.5px; cursor: text; }
+.add:focus-within { box-shadow: 0 0 0 1.5px var(--sel); }
+.add > i { width: 20px; text-align: center; font-size: 20px; }
+.add .tag { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 8px; background: var(--tile); color: var(--sub); font-size: 12.5px; white-space: nowrap; }
+.sec { display: flex; align-items: center; gap: 6px; height: 30px; margin: 22px 4px 6px; font-size: 13px; font-weight: 600; color: var(--ink3); }
+.sec .c { font-weight: 400; color: var(--faint); font-variant-numeric: tabular-nums; }
+.sec .od { width: 6px; height: 6px; border-radius: 50%; background: var(--dot); }
+.sec.fold { cursor: pointer; width: fit-content; padding: 0 8px 0 4px; margin-left: 0; border-radius: 8px; }
+.sec.fold:hover { background: var(--hover); }
+.sec > i { font-size: 16px; color: var(--sub); }
+.gap { height: 18px; }
+.row { position: relative; display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 8px 8px 8px 16px; margin-bottom: 6px; border-radius: 12px; background: var(--surface); box-shadow: var(--row); cursor: default; }
+.row:hover { background: var(--rowhover); }
+.row.sel { box-shadow: 0 0 0 1.5px var(--sel); }
+.ck { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--ck); color: transparent; font-size: 14px; cursor: pointer; }
+.ck:hover { box-shadow: inset 0 0 0 1.5px var(--sub); color: var(--faint); }
+.done > .ck, .step.done .ck { background: var(--pri); box-shadow: none; color: var(--pri-ink); }
+.tt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.tt b { font-weight: 400; font-size: 14.5px; line-height: 20px; color: var(--ink2); overflow-wrap: anywhere; }
+.done .tt b { color: var(--faint); text-decoration: line-through; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12.5px; line-height: 16px; color: var(--sub); }
+.meta span { display: inline-flex; align-items: center; gap: 4px; }
+.meta i { font-size: 13px; }
+.meta .od::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--dot); }
+.star { width: 32px; height: 32px; flex: none; border-radius: 8px; display: grid; place-items: center; color: var(--faint); font-size: 17px; cursor: pointer; }
+.star:hover { background: var(--hover); color: var(--ink2); }
+.star.on { color: var(--ink); }
+.row:not(:hover) .star:not(.on) { visibility: hidden; }
+.empty { margin-top: 120px; text-align: center; color: var(--faint); font-size: 14px; }
+.empty i { display: block; margin-bottom: 10px; font-size: 32px; color: var(--ck); }
+
+.detail { flex: none; width: 372px; margin: 16px 16px 16px 0; display: flex; flex-direction: column; border-radius: 22px; background: var(--surface); box-shadow: var(--lift); overflow: hidden; }
+.dtop { flex: none; display: flex; justify-content: flex-end; padding: 10px 10px 0; }
+.dbody { flex: 1; min-height: 0; overflow: auto; padding: 0 22px 20px; }
+.dt { display: flex; align-items: flex-start; gap: 14px; padding: 2px 0 14px; }
+.dt .ck { width: 22px; height: 22px; margin-top: 2px; }
+.dt b { flex: 1; font-size: 18px; line-height: 26px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; cursor: text; }
+.dt.done b { color: var(--faint); text-decoration: line-through; }
+.dt .star { margin: -3px -6px 0 0; }
+.step { display: flex; align-items: center; gap: 12px; min-height: 36px; padding-left: 3px; font-size: 13.5px; color: var(--ink2); }
+.step .ck { width: 16px; height: 16px; font-size: 11px; }
+.step.done span { color: var(--faint); text-decoration: line-through; }
+.step.add2 { color: var(--faint); cursor: text; }
+.step.add2 i { width: 16px; text-align: center; font-size: 17px; }
+.hr { height: 1px; margin: 12px 0; background: var(--line); }
+.field { display: flex; align-items: center; gap: 12px; height: 42px; margin: 0 -10px; padding: 0 10px; border-radius: 10px; font-size: 13.5px; color: var(--ink2); cursor: pointer; }
+.field:hover { background: var(--hover); }
+.field > i { font-size: 18px; color: var(--sub); }
+.field .v { flex: 1; }
+.field .ph { color: var(--faint); }
+.field .x { font-size: 16px; color: var(--faint); }
+.note { min-height: 132px; margin-top: 4px; padding: 12px 14px; border-radius: 12px; background: var(--bg); font-size: 13.5px; line-height: 22px; color: var(--ink2); white-space: pre-wrap; cursor: text; }
+.note.ph { color: var(--faint); }
+.dfoot { flex: none; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 10px 0 22px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--faint); }
+.dfoot .ib { margin-left: auto; }
+
+.menu { position: absolute; z-index: 9; width: 200px; padding: 6px; border-radius: 14px; background: var(--menu); box-shadow: var(--float); font-size: 13.5px; color: var(--ink2); }
+.mi { position: relative; height: 32px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 8px; cursor: default; white-space: nowrap; }
+.mi:hover { background: var(--hover); }
+.mi > i { font-size: 16px; color: var(--sub); }
+.mi .r { margin-left: auto; color: var(--sub); }
+.mi > .menu { display: none; left: calc(100% - 2px); top: -6px; }
+.mi:hover > .menu { display: block; }
+.sep { height: 1px; margin: 6px 4px; background: var(--line); }
+.undo { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 6px 0 16px; border-radius: 999px; background: rgba(38,38,38,.94); color: #fff; font-size: 13.5px; white-space: nowrap; box-shadow: var(--float); }
+.undo button { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(255,255,255,.15); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+
+/* 窄窗口：左栏变窄，详情浮在列表上面 */
+@container win (max-width: 1199px) {
+  .side { width: 184px; padding-top: 34px; }
+  .main { padding: 28px 20px 0 28px; }
+  .hd { margin-bottom: 20px; }
+  .hd h1 { font-size: 32px; }
+  .hd .sub { display: none; }
+  .search { width: 200px; }
+  .detail { position: absolute; right: 16px; top: 16px; bottom: 16px; margin: 0; z-index: 7; box-shadow: var(--float); }
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <span class="lbl">主题</span>
+  <span class="seg" data-k="theme"><button data-v="light" class="on">浅色</button><button data-v="dark">深色</button></span>
+  <span class="lbl">窗口</span>
+  <span class="seg" data-k="size"><button data-v="1600" class="on">1600 × 1000</button><button data-v="960">960 × 660</button></span>
+</div>
+<p class="bar lbl">可以点：左栏切换、勾选、星标、点任务看详情、在“添加任务”里回车、右键任务、搜索、删除后撤销。</p>
+<div class="stage" id="stage"><div class="win" id="win"></div></div>
+<script>
+const LOGO = '<svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.8 56.3 19.6 33.4c2-3.9 3-7.2 3.1-10.8l-7 2.4c-.7.2-1.1-.5-.6-1L28.7 11c3.4-3.2 7-4.7 10.3-4.7 6.8 0 11.4 4.8 12.2 11.5l9.1 1.1c.9.1 1 1.1.3 1.5l-10.9 5.8c-1.4 11.6-7.8 19.4-19.3 22.4l-3.7 6.2c-.4.6-1.2.4-1.2-.3l.2-5.2-16.6 8.2c-1 .5-1.8-.3-1.3-1.2Z M45.3 16.9a2.15 2.15 0 1 0-4.3 0 2.15 2.15 0 1 0 4.3 0Z M17.8 46.9c6.7-3.5 13.6-11 17.5-18.8.2-.4.7-.3.6.2-1.5 10.1-8.6 17.3-18 18.9-.2 0-.3-.2-.1-.3Z"/></svg>';
+const TODAY = '2026-12-10', TOMORROW = '2026-12-11';
+const SIZES = { 1600: [1600, 1000], 960: [960, 660] };
+const lists = [
+  { id: 'inbox', name: '收集箱', icon: 'ri-inbox-line' },
+  { id: 'pb', name: 'Pegboard', icon: 'ri-list-check-2' },
+  { id: 'life', name: '生活', icon: 'ri-list-check-2' },
+  { id: 'shop', name: '购物', icon: 'ri-list-check-2' },
+];
+let nextId = 100;
+const T = (id, list, title, o = {}) => ({ id, list, title, date: null, repeat: null, imp: false, done: null, note: '', steps: [], created: '2026-12-08', ...o });
+const tasks = [
+  T(1, 'inbox', '回复博客的三条评论', { date: '2026-12-09' }),
+  T(2, 'pb', '确认待办第一版的界面', { date: TODAY, imp: true, note: '照标准待办来：左边清单，中间任务，右边详情。\n先定功能和排版，再开始写。', steps: [{ t: '画第一屏', done: true }, { t: '列出第一版的功能', done: true }, { t: '用户确认', done: false }] }),
+  T(3, 'pb', '跑一遍 Windows 测试脚本', { date: TODAY }),
+  T(4, 'life', '把 D 盘的照片备份到 E 盘', { date: TODAY, note: '先备份 2025 年的。' }),
+  T(5, 'life', '下午三点和房东对水电账', { date: TODAY }),
+  T(6, 'shop', '买咖啡豆', { date: TODAY }),
+  T(26, 'life', '倒垃圾', { date: TODAY, repeat: '每天' }),
+  T(7, 'inbox', '续费云服务器', { date: TODAY, done: TODAY }),
+  T(8, 'life', '取快递', { date: TODAY, done: TODAY }),
+  T(9, 'pb', '写作插件的需求清单', { date: TOMORROW }),
+  T(10, 'inbox', '周报', { date: TOMORROW, repeat: '每周' }),
+  T(11, 'life', '给爸妈打电话', { date: TOMORROW, imp: true }),
+  T(12, 'shop', '换显示器支架', { date: '2026-12-13' }),
+  T(13, 'inbox', '年度总结初稿', { date: '2026-12-15', steps: [{ t: '列提纲', done: false }, { t: '收集数据', done: false }] }),
+  T(14, 'life', '体检', { date: '2026-12-15', note: '空腹。' }),
+  T(15, 'life', '订朋友聚会的位子', { date: '2026-12-20' }),
+  T(16, 'life', '交房租', { date: '2027-01-05', repeat: '每月' }),
+  T(17, 'pb', '学一下 Rust 的过程宏'),
+  T(18, 'inbox', '读《设计心理学》', { imp: true }),
+  T(19, 'inbox', '整理 NAS 的目录'),
+  T(20, 'pb', '研究 WebView2 的深色模式'),
+  T(21, 'shop', '牛奶'),
+  T(22, 'shop', '洗衣液'),
+  T(23, 'pb', '合并 0.0.8 的打磨', { done: '2026-12-09' }),
+  T(24, 'pb', '修好 Dock 松手时的回弹', { done: '2026-12-09' }),
+  T(25, 'life', '交房租', { date: '2026-12-05', done: '2026-12-05' }),
+];
+const st = { view: 'today', sel: 2, q: '', open: {}, theme: 'light', size: '1600', menu: null, undo: null, focus: null };
+const win = document.getElementById('win'), stage = document.getElementById('stage');
+let scale = 1;
+
+const days = d => Math.round((Date.parse(d) - Date.parse(TODAY)) / 864e5);
+const wd = d => '周' + '日一二三四五六'[new Date(d + 'T00:00').getDay()];
+const md = d => { const x = new Date(d + 'T00:00'); return `${x.getMonth() + 1}月${x.getDate()}日`; };
+const when = d => ({ 0: '今天', 1: '明天', '-1': '昨天' })[days(d)] ?? md(d);
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const listOf = id => lists.find(l => l.id === id);
+const isList = v => lists.some(l => l.id === v);
+const undone = () => tasks.filter(t => !t.done);
+const counts = {
+  today: () => undone().filter(t => t.date && t.date <= TODAY).length,
+  planned: () => undone().filter(t => t.date).length,
+  important: () => undone().filter(t => t.imp).length,
+  done: () => '',
+};
+
+function groupBy(items, key, label) {
+  const out = [];
+  for (const t of items) {
+    const k = key(t), last = out[out.length - 1];
+    if (last && last.k === k) last.items.push(t); else out.push({ k, title: label(k), items: [t] });
+  }
+  return out;
+}
+function sections() {
+  const v = st.view, open = undone(), done = tasks.filter(t => t.done);
+  if (st.q) {
+    const q = st.q.toLowerCase();
+    const hit = tasks.filter(t => (t.title + t.note).toLowerCase().includes(q));
+    return lists.map(l => ({ title: l.name, items: hit.filter(t => t.list === l.id) }));
+  }
+  if (v === 'today') return [
+    { title: '已过期', od: true, items: open.filter(t => t.date && t.date < TODAY) },
+    { items: open.filter(t => t.date === TODAY) },
+    { title: '已完成', fold: 'today', items: done.filter(t => t.done === TODAY) },
+  ];
+  if (v === 'planned') {
+    const dated = open.filter(t => t.date).sort((a, b) => a.date.localeCompare(b.date));
+    return groupBy(dated, t => t.date < TODAY ? 'late' : t.date, k => k === 'late' ? '已过期' : days(k) <= 1 ? when(k) : `${md(k)} ${wd(k)}`)
+      .map(s => ({ ...s, od: s.k === 'late' }));
+  }
+  if (v === 'important') return [{ items: open.filter(t => t.imp) }];
+  if (v === 'done') return groupBy([...done].sort((a, b) => b.done.localeCompare(a.done)), t => t.done, k => days(k) >= -1 ? when(k) : `${md(k)} ${wd(k)}`);
+  return [{ items: open.filter(t => t.list === v) }, { title: '已完成', fold: v, items: done.filter(t => t.list === v) }];
+}
+function meta(t) {
+  const out = [];
+  if (st.q || !isList(st.view)) out.push(`<span>${listOf(t.list).name}</span>`);
+  const showDate = t.date && !t.done && !st.q && st.view !== 'planned' && !(st.view === 'today' && t.date === TODAY);
+  if (showDate || (st.q && t.date && !t.done)) out.push(`<span class="${t.date < TODAY ? 'od' : ''}"><i class="ri-calendar-line"></i>${when(t.date)}</span>`);
+  if (t.repeat && !t.done) out.push(`<span><i class="ri-repeat-line"></i>${t.repeat}</span>`);
+  if (t.steps.length) out.push(`<span><i class="ri-list-check-3"></i>${t.steps.filter(s => s.done).length}/${t.steps.length}</span>`);
+  if (t.note) out.push('<span title="有备注"><i class="ri-sticky-note-line"></i></span>');
+  return out.length ? `<span class="meta">${out.join('')}</span>` : '';
+}
+const row = t => `<div class="row${t.done ? ' done' : ''}${st.sel === t.id ? ' sel' : ''}" data-id="${t.id}">
+  <span class="ck" data-act="done"><i class="ri-check-line"></i></span>
+  <span class="tt"><b>${esc(t.title)}</b>${meta(t)}</span>
+  <span class="star${t.imp ? ' on' : ''}" data-act="imp" title="${t.imp ? '取消重要' : '标为重要'}"><i class="${t.imp ? 'ri-star-fill' : 'ri-star-line'}"></i></span></div>`;
+
+function viewInfo() {
+  if (st.q) return { title: '搜索', sub: '' };
+  const fixed = { today: ['今天', `${md(TODAY)} 星期四`], planned: ['计划', ''], important: ['重要', ''], done: ['已完成', ''] }[st.view];
+  return fixed ? { title: fixed[0], sub: fixed[1] } : { title: listOf(st.view).name, sub: '' };
+}
+function addBox() {
+  if (st.view === 'done' || st.q) return '';
+  const tag = st.view === 'today' || st.view === 'planned' ? '<span class="tag"><i class="ri-calendar-line"></i>今天</span>'
+    : st.view === 'important' ? '<span class="tag"><i class="ri-star-line"></i>重要</span>' : '';
+  return `<label class="add"><i class="ri-add-line"></i><input id="add" placeholder="添加任务" autocomplete="off">${tag}<span class="k">Ctrl N</span></label>`;
+}
+function emptyText() {
+  if (st.q) return ['ri-search-line', '没有找到'];
+  return { today: ['ri-sun-line', '今天没有待办'], planned: ['ri-calendar-line', '没有安排日期的任务'], important: ['ri-star-line', '没有标为重要的任务'], done: ['ri-checkbox-circle-line', '还没有完成的任务'] }[st.view] ?? ['ri-list-check-2', '这个清单还没有任务'];
+}
+function foldHTML(s) {
+  const isOpen = st.open[s.fold] ?? s.fold === 'today';
+  return `<div class="sec fold" data-fold="${s.fold}"><i class="${isOpen ? 'ri-arrow-down-s-line' : 'ri-arrow-right-s-line'}"></i>${s.title}<span class="c">${s.items.length}</span></div>` + (isOpen ? s.items.map(row).join('') : '');
+}
+function listHTML() {
+  const secs = sections().filter(s => s.items.length);
+  const main = secs.filter(s => !s.fold), folds = secs.filter(s => s.fold);
+  if (!main.length) {
+    const [icon, text] = emptyText();
+    return `<div class="empty"><i class="${icon}"></i>${text}</div>` + folds.map(foldHTML).join('');
+  }
+  return secs.map((s, i) => {
+    if (s.fold) return foldHTML(s);
+    const head = s.title
+      ? `<div class="sec">${s.od ? '<span class="od"></span>' : ''}${s.title}<span class="c">${s.items.length}</span></div>`
+      : '<div class="gap"></div>';
+    return head + s.items.map(row).join('');
+  }).join('');
+}
+function detailHTML() {
+  const t = tasks.find(x => x.id === st.sel);
+  if (!t) return '';
+  const steps = t.steps.map((s, i) => `<div class="step${s.done ? ' done' : ''}"><span class="ck" data-step="${i}"><i class="ri-check-line"></i></span><span>${esc(s.t)}</span></div>`).join('');
+  const date = t.date ? `${when(t.date)}  ·  ${md(t.date)} ${wd(t.date)}` : '<span class="ph">添加日期</span>';
+  return `<aside class="detail">
+    <div class="dtop"><span class="ib" data-act="close" title="关闭  Esc"><i class="ri-close-line"></i></span></div>
+    <div class="dbody">
+      <div class="dt${t.done ? ' done' : ''}"><span class="ck" data-act="done" data-id="${t.id}"><i class="ri-check-line"></i></span><b>${esc(t.title)}</b><span class="star${t.imp ? ' on' : ''}" data-act="imp" data-id="${t.id}"><i class="${t.imp ? 'ri-star-fill' : 'ri-star-line'}"></i></span></div>
+      ${steps}<div class="step add2"><i class="ri-add-line"></i>添加步骤</div>
+      <div class="hr"></div>
+      <div class="field"><i class="ri-calendar-line"></i><span class="v">${date}</span>${t.date ? '<i class="ri-close-line x" title="清除日期"></i>' : ''}</div>
+      <div class="field"><i class="ri-repeat-line"></i><span class="v">${t.repeat ?? '<span class="ph">重复</span>'}</span>${t.repeat ? '<i class="ri-close-line x" title="不重复"></i>' : ''}</div>
+      <div class="field"><i class="${listOf(t.list).icon}"></i><span class="v">${listOf(t.list).name}</span><i class="ri-arrow-right-s-line x"></i></div>
+      <div class="hr"></div>
+      <div class="note${t.note ? '' : ' ph'}">${t.note ? esc(t.note) : '添加备注'}</div>
+    </div>
+    <div class="dfoot">${t.done ? `完成于 ${when(t.done)}` : `创建于 ${md(t.created)} ${wd(t.created)}`}<span class="ib" data-act="del" data-id="${t.id}" title="删除  Delete"><i class="ri-delete-bin-line"></i></span></div>
+  </aside>`;
+}
+function menuHTML() {
+  const m = st.menu; if (!m) return '';
+  if (m.kind === 'list') {
+    const inbox = st.view === 'inbox';
+    return `<div class="menu" style="left:${m.x}px;top:${m.y}px">
+      ${inbox ? '' : '<div class="mi"><i class="ri-edit-line"></i>重命名清单</div><div class="sep"></div>'}
+      <div class="mi"><i class="ri-delete-bin-line"></i>删除已完成的任务…</div>
+      ${inbox ? '' : '<div class="mi"><i class="ri-delete-bin-2-line"></i>删除清单…</div>'}</div>`;
+  }
+  const t = tasks.find(x => x.id === m.id);
+  const moves = lists.map(l => `<div class="mi" data-move="${l.id}"><i class="${l.icon}"></i>${l.name}${l.id === t.list ? '<i class="ri-check-line r"></i>' : ''}</div>`).join('');
+  return `<div class="menu" style="left:${m.x}px;top:${m.y}px">
+    <div class="mi" data-mact="done"><i class="ri-checkbox-circle-line"></i>${t.done ? '标为未完成' : '标为完成'}<span class="r k">Ctrl D</span></div>
+    <div class="mi" data-mact="imp"><i class="ri-star-line"></i>${t.imp ? '取消重要' : '标为重要'}</div>
+    <div class="sep"></div>
+    <div class="mi" data-mact="today"><i class="ri-sun-line"></i>今天</div>
+    <div class="mi" data-mact="tomorrow"><i class="ri-sun-cloudy-line"></i>明天</div>
+    <div class="mi"><i class="ri-calendar-line"></i>选择日期…</div>
+    ${t.date ? '<div class="mi" data-mact="nodate"><i class="ri-calendar-close-line"></i>清除日期</div>' : ''}
+    <div class="sep"></div>
+    <div class="mi"><i class="ri-folder-transfer-line"></i>移到清单<i class="ri-arrow-right-s-line r"></i><div class="menu">${moves}</div></div>
+    <div class="sep"></div>
+    <div class="mi" data-mact="del"><i class="ri-delete-bin-line"></i>删除<span class="r k">Delete</span></div></div>`;
+}
+
+function render() {
+  const info = viewInfo();
+  const nav = (id, icon, name, c) => `<div class="nav${!st.q && st.view === id ? ' on' : ''}" data-view="${id}"><i class="${icon}"></i><span class="nm">${esc(name)}</span><span class="c">${c}</span></div>`;
+  win.className = 'win' + (st.theme === 'dark' ? ' dark' : '');
+  win.innerHTML = `
+  <div class="top"><div class="tabs"><div class="tab home">${LOGO}</div><div class="tab on">待办<span class="tx"><i class="ri-close-line"></i></span></div></div>
+    <div class="tib"><i class="ri-add-line"></i></div><div class="grow"></div><div class="tib"><i class="ri-more-fill"></i></div>
+    <div style="display:flex;margin-left:6px"><div class="wc"><i class="ri-subtract-line"></i></div><div class="wc"><i class="ri-checkbox-blank-line"></i></div><div class="wc"><i class="ri-close-line"></i></div></div></div>
+  <div class="page">
+    <nav class="side">
+      ${nav('today', 'ri-sun-line', '今天', counts.today())}
+      ${nav('planned', 'ri-calendar-line', '计划', counts.planned())}
+      ${nav('important', 'ri-star-line', '重要', counts.important())}
+      ${nav('done', 'ri-checkbox-circle-line', '已完成', '')}
+      <p class="sl">清单</p>
+      ${lists.map(l => nav(l.id, l.icon, l.name, undone().filter(t => t.list === l.id).length)).join('')}
+      <div class="nav newl" data-act="newlist"><i class="ri-add-line"></i>新建清单</div>
+    </nav>
+    <section class="main">
+      <header class="hd"><h1>${esc(info.title)}</h1>${info.sub ? `<span class="sub">${info.sub}</span>` : ''}
+        <label class="search"><i class="ri-search-line"></i><input id="q" placeholder="搜索任务" value="${esc(st.q)}" autocomplete="off">${st.q ? '<i class="ri-close-circle-fill" data-act="clearq" style="cursor:pointer"></i>' : '<kbd>Ctrl F</kbd>'}</label>
+        ${isList(st.view) && !st.q ? '<span class="ib" data-act="listmenu" title="更多选项"><i class="ri-more-fill"></i></span>' : ''}
+      </header>
+      <div class="scroll">${addBox()}${listHTML()}</div>
+    </section>
+    ${detailHTML()}
+    ${st.undo ? `<div class="undo">已删除“${esc(st.undo.t.title)}”<button data-act="undo">撤销</button></div>` : ''}
+    ${menuHTML()}
+  </div>`;
+  if (st.focus) { const el = document.getElementById(st.focus); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
+  layout();
+}
+
+function layout() {
+  const [w, h] = SIZES[st.size];
+  scale = Math.min(1, stage.clientWidth / w);
+  win.style.width = w + 'px'; win.style.height = h + 'px'; win.style.transform = `scale(${scale})`;
+  stage.style.height = Math.ceil(h * scale + 2) + 'px';
+}
+const pageBox = () => win.querySelector('.page').getBoundingClientRect();
+function act(t, kind) {
+  if (kind === 'done') t.done = t.done ? null : TODAY;
+  if (kind === 'imp') t.imp = !t.imp;
+  if (kind === 'today') t.date = TODAY;
+  if (kind === 'tomorrow') t.date = TOMORROW;
+  if (kind === 'nodate') t.date = null;
+  if (kind === 'del') {
+    const i = tasks.indexOf(t);
+    tasks.splice(i, 1);
+    if (st.sel === t.id) st.sel = null;
+    clearTimeout(st.undoTimer);
+    st.undo = { t, i };
+    st.undoTimer = setTimeout(() => { st.undo = null; render(); }, 6000);
+  }
+}
+
+win.addEventListener('click', e => {
+  const el = e.target;
+  if (st.menu && !el.closest('.menu')) { st.menu = null; render(); return; }
+  const mi = el.closest('[data-mact],[data-move]');
+  if (mi) {
+    const t = tasks.find(x => x.id === st.menu.id);
+    if (mi.dataset.move) t.list = mi.dataset.move; else act(t, mi.dataset.mact);
+    st.menu = null; render(); return;
+  }
+  if (el.closest('.menu')) return;
+  const a = el.closest('[data-act]'), r = el.closest('[data-id]');
+  if (a) {
+    const k = a.dataset.act, t = r && tasks.find(x => x.id === +r.dataset.id);
+    if (k === 'close') st.sel = null;
+    else if (k === 'undo') { clearTimeout(st.undoTimer); tasks.splice(st.undo.i, 0, st.undo.t); st.sel = st.undo.t.id; st.undo = null; }
+    else if (k === 'clearq') st.q = '';
+    else if (k === 'newlist') { const id = 'l' + nextId++; lists.push({ id, name: '新清单', icon: 'ri-list-check-2' }); st.view = id; st.q = ''; st.sel = null; }
+    else if (k === 'listmenu') { const b = a.getBoundingClientRect(), p = pageBox(); st.menu = { kind: 'list', x: (b.right - p.left) / scale - 200, y: (b.bottom - p.top) / scale + 6 }; }
+    else if (t) act(t, k);
+    render(); return;
+  }
+  const step = el.closest('[data-step]');
+  if (step) { const s = tasks.find(x => x.id === st.sel).steps[+step.dataset.step]; s.done = !s.done; render(); return; }
+  const fold = el.closest('[data-fold]');
+  if (fold) { const k = fold.dataset.fold; st.open[k] = !(st.open[k] ?? k === 'today'); render(); return; }
+  const nav = el.closest('[data-view]');
+  if (nav) { st.view = nav.dataset.view; st.q = ''; st.focus = null; render(); return; }
+  if (r && r.classList.contains('row')) { st.sel = +r.dataset.id; render(); }
+});
+win.addEventListener('contextmenu', e => {
+  const r = e.target.closest('.row'); if (!r) return;
+  e.preventDefault();
+  const p = pageBox(), [w, h] = SIZES[st.size];
+  const x = (e.clientX - p.left) / scale, y = (e.clientY - p.top) / scale;
+  st.sel = +r.dataset.id;
+  st.menu = { kind: 'task', id: +r.dataset.id, x: Math.min(x, w - 420), y: Math.min(y, h - 46 - 380) };
+  render();
+});
+win.addEventListener('input', e => { if (e.target.id === 'q') { st.q = e.target.value; st.focus = 'q'; render(); } });
+win.addEventListener('focusin', e => { if (e.target.id === 'add' || e.target.id === 'q') st.focus = e.target.id; });
+win.addEventListener('mousedown', e => { if (!e.target.closest('input')) st.focus = null; });
+win.addEventListener('keydown', e => {
+  if (e.target.id !== 'add' || e.key !== 'Enter' || !e.target.value.trim()) return;
+  const v = st.view;
+  tasks.unshift(T(nextId++, isList(v) ? v : 'inbox', e.target.value.trim(), { created: TODAY, date: v === 'today' || v === 'planned' ? TODAY : null, imp: v === 'important' }));
+  st.focus = 'add'; render();
+});
+document.addEventListener('keydown', e => {
+  const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+  const key = e.key.toLowerCase();
+  if (e.ctrlKey && key === 'f') { e.preventDefault(); document.getElementById('q').focus(); }
+  else if (e.ctrlKey && key === 'n') { e.preventDefault(); const a = document.getElementById('add'); if (a) a.focus(); }
+  else if (e.key === 'Escape') { if (st.menu) st.menu = null; else if (typing) document.activeElement.blur(); else st.sel = null; st.focus = null; render(); }
+  else if (!typing && st.sel) {
+    const t = tasks.find(x => x.id === st.sel); if (!t) return;
+    if (e.key === 'Delete') { act(t, 'del'); render(); }
+    else if (e.ctrlKey && key === 'd') { e.preventDefault(); act(t, 'done'); render(); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const ids = [...win.querySelectorAll('.row')].map(x => +x.dataset.id), i = ids.indexOf(st.sel);
+      const n = ids[Math.max(0, Math.min(ids.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+      if (n) { st.sel = n; render(); }
+    }
+  }
+});
+document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  st[seg.dataset.k] = b.dataset.v; st.menu = null; render();
+}));
+new ResizeObserver(layout).observe(stage);
+render();
+document.fonts && document.fonts.ready.then(layout);
+</script>
+</body>
+</html>

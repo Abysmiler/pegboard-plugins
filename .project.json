@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "name": "pegboard-plugins",
+  "category": "apps",
+  "status": "active",
+  "stack": "React · TypeScript · Vite",
+  "description": "Pegboard 的官方插件、接入约定和插件开发工具包",
+  "repo": "-",
+  "created": "2026-12-10",
+  "status_updated": "2026-12-10",
+  "history": [
+    {
+      "date": "2026-12-10",
+      "status": "active",
+      "note": "新建，放 Pegboard 自己的插件"
+    }
+  ]
+}
