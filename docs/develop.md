@@ -43,7 +43,7 @@ task?.done('已导出');
 
 在入口模块里先引入工具包：Pegboard 在页面加载完时只发一次连接消息，工具包一加载就开始等。
 
-`pegboard.css` 定义了 Pegboard 的颜色、阴影、圆角和滚动条，浅色和深色跟着 Pegboard 变。插件自己的样式用这些 `--pb-` 变量就行。
+`pegboard.css` 先引用 Pegboard 提供的共享样式（Pegboard 0.0.10 起），所以页面用的就是 Pegboard 界面的 Inter 字体，颜色、阴影、圆角和动效也和 Pegboard 一致，浅色和深色跟着 Pegboard 变。插件不用自己带字体。在更早的 Pegboard 里，或者用浏览器直接打开时，用工具包自带的备用值，字体是 Windows 的 Segoe UI。插件自己的样式用这些 `--pb-` 变量就行，变量表见接入约定的“Pegboard 提供的样式”。
 
 几条限制：页面不能联网，不能读写电脑上的文件，`localStorage` 用不了，脚本不能内联，表单不会提交。回车要在 `keydown` 里自己处理，并跳过输入法确认候选词的那次（`isComposing`）。资源用相对路径，Vite 的 `base` 要设成 `'./'`（模板已经设好）。
 
@@ -62,7 +62,7 @@ task?.done('已导出');
 
 1. 改 `public/pegboard.json` 里的 `version`，打包。
 2. 在本仓库的 GitHub 发行版里发布：标签 `<标识>-v<版本>`，附件只放 `<标识>-<版本>.zip`。
-3. Pegboard 0.0.10 起还要把这个版本写进 `catalog.json`。
+3. Pegboard 0.0.11 起还要把这个版本写进 `catalog.json`。
 
 ## 仓库里的命令
 

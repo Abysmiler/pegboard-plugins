@@ -121,7 +121,39 @@ port.postMessage({ type: 'pegboard:task', task: 1, state: 'done', note: '已导�
 
 ## 浅色和深色（0.0.9，可选）
 
-插件页面的 `prefers-color-scheme` 和 Pegboard 的主题一致：用户在“设置 › 通用”的主题里选浅色或深色，插件页面就是浅色或深色；选“跟随系统”时和 Windows 一致。要跟着变，用这个媒体查询写两套颜色，并声明 `color-scheme: light dark`，让滚动条和表单控件也跟着变。工具包的 `pegboard.css` 已经这样做了，变量的颜色和 Pegboard 一致。不用这个媒体查询的插件保持自己的配色。更早的 Pegboard 里，这个媒体查询跟的是 Windows。
+插件页面的 `prefers-color-scheme` 和 Pegboard 的主题一致：用户在“设置 › 通用”的主题里选浅色或深色，插件页面就是浅色或深色；选“跟随系统”时和 Windows 一致。要跟着变，用这个媒体查询写两套颜色，并声明 `color-scheme: light dark`，让滚动条和表单控件也跟着变。工具包的 `pegboard.css` 已经这样做了，变量的颜色和 Pegboard 一致，见“Pegboard 提供的样式”。不用这个媒体查询的插件保持自己的配色。更早的 Pegboard 里，这个媒体查询跟的是 Windows。
+
+## Pegboard 提供的样式（0.0.10，可选）
+
+Pegboard 给插件页面提供一份共享样式：`http://pegboard-plugin.localhost/shared/pegboard.css`。引用以后，页面的字体、颜色、阴影、圆角和动效都和 Pegboard 一致，插件不用自己带字体。这个做法和 VS Code 一样：VS Code 把主题颜色和编辑器字体做成 CSS 变量交给扩展的网页。
+
+这份样式里有：
+- **字体**：Pegboard 界面用的 Inter（拉丁字母和数字）。中文用 Windows 自带的 Noto Sans SC 或微软雅黑。字体文件在同一目录的 `inter.woff2`，样式表自己会引用它。
+- **变量**：见下表。
+- **主题**：浅色、深色和高对比度各一套，跟着 `prefers-color-scheme` 和 `prefers-contrast` 切换，见“浅色和深色”。
+
+| 变量 | 用途 |
+|---|---|
+| `--pb-font`、`--pb-mono` | 正文字体和等宽字体 |
+| `--pb-bg`、`--pb-surface`、`--pb-tile` | 页面底色、卡片、图块 |
+| `--pb-ink`、`--pb-ink2`、`--pb-ink3`、`--pb-sub`、`--pb-faint` | 文字，从深到浅 |
+| `--pb-line`、`--pb-hover`、`--pb-press`、`--pb-edge` | 分隔线、悬停、按下、描边 |
+| `--pb-blue`、`--pb-blue-soft`、`--pb-dot` | 强调色、浅强调色、提醒用的小红点 |
+| `--pb-pri`、`--pb-pri-ink`、`--pb-scrim` | 深色按钮的底色和文字、遮罩 |
+| `--pb-scroll`、`--pb-scroll-hover` | 滚动条 |
+| `--pb-lift`、`--pb-float`、`--pb-button-shadow` | 卡片、浮层和按钮的阴影 |
+| `--pb-radius-card`、`--pb-radius-control` | 卡片和控件的圆角 |
+| `--pb-dur-*`、`--pb-ease-*` | 动效的时长和曲线，有 `pop`（出现）、`smooth`（较大的移动）、`quick`（短的移动和消失）和 `tint`（颜色）四种，比如 `transition: opacity var(--pb-dur-pop) var(--pb-ease-pop)` |
+
+用工具包时什么都不用做：`pegboard.css` 第一行就引用了这份样式。不用工具包时，把它放在第一个样式表的位置：
+
+~~~html
+<link rel="stylesheet" href="http://pegboard-plugin.localhost/shared/pegboard.css">
+~~~
+
+页面能从 Pegboard 加载的只有这两个文件，Pegboard 的其他文件照样加载不了。更早的 Pegboard 没有这份样式，引用会失败，开发者工具里会有一条报错。页面在那种情况下也要能正常显示，所以变量要有备用值；工具包的 `pegboard.css` 已经写好了。
+
+在接入约定 1 里，这些变量只会增加，不会改名或删除。它们的值跟着 Pegboard 走，比如以后加了字体设置，变的就是 `--pb-font`。所以引用变量，不要把具体的颜色值抄进插件。
 
 ## 被 Pegboard 占用的组合键（0.0.6，0.0.8 增加三个）
 
@@ -147,4 +179,4 @@ Pegboard 升级时继续支持旧的约定。必须中断兼容时，升级前�
 
 - 一个插件一个文件夹：`plugins/<标识>/`，文件夹名就是清单里的 `id`。标识装上后不能改：待办是 `todo`，写作是 `writing`。
 - 每个插件单独发布。发行版的标签是 `<标识>-v<版本>`，附件只放一个 `<标识>-<版本>.zip`，比如 `todo-v0.0.1` 和 `todo-0.0.1.zip`。版本和清单里的 `version` 一致。
-- 本仓库根目录的 `catalog.json` 是官方插件目录，只收本仓库的插件。Pegboard 0.0.10 起读它：列出官方插件，安装和检查更新，下载后核对目录里记的 SHA-256。目录带格式版本号，Pegboard 读的时候跳过不认识的字段。具体格式和 0.0.10 的实现一起定稿，写进本文。官方插件没有额外权限，和别的插件走同一套检查和确认。
+- 本仓库根目录的 `catalog.json` 是官方插件目录，只收本仓库的插件。Pegboard 0.0.11 起读它：列出官方插件，安装和检查更新，下载后核对目录里记的 SHA-256。目录带格式版本号，Pegboard 读的时候跳过不认识的字段。具体格式和 0.0.11 的实现一起定稿，写进本文。官方插件没有额外权限，和别的插件走同一套检查和确认。

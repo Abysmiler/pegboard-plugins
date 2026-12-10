@@ -190,3 +190,22 @@ test('pegboard.js speaks the contract over the port Pegboard hands over', async 
   assert.throws(() => pegboard.task({ title: '第九个', background: true, cancellable: false }), RangeError);
   host.close();
 });
+
+// The variables Pegboard's shared style promises (contract “Pegboard 提供的样式”); Pegboard's own test checks the same list.
+const SHARED = [
+  'font', 'mono',
+  'bg', 'surface', 'tile', 'ink', 'ink2', 'ink3', 'sub', 'faint', 'line', 'hover', 'press', 'edge',
+  'blue', 'blue-soft', 'dot', 'pri', 'pri-ink', 'scrim', 'scroll', 'scroll-hover', 'lift', 'float', 'button-shadow',
+  'radius-card', 'radius-control',
+  'dur-pop', 'ease-pop', 'dur-smooth', 'ease-smooth', 'dur-quick', 'ease-quick', 'dur-tint', 'ease-tint',
+];
+
+test("pegboard.css takes Pegboard's shared style first and keeps its own values only as fallbacks", () => {
+  const css = readFileSync(new URL('../pegboard.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').trim();
+  assert.ok(css.startsWith('@import url("http://pegboard-plugin.localhost/shared/pegboard.css");'), 'the import comes first');
+  // A fallback sits in :where(:root), which counts for nothing, so Pegboard's :root values win and a plugin's own
+  // :root still overrides both.
+  const plain = [...css.matchAll(/(?:^|\})\s*:root\s*\{([^}]*)\}/g)].map((m) => m[1]).join('');
+  assert.doesNotMatch(plain, /--pb-/, 'no variable outside :where(:root)');
+  assert.deepEqual([...new Set([...css.matchAll(/--pb-([a-z0-9-]+):/g)].map((m) => m[1]))].sort(), [...SHARED].sort());
+});

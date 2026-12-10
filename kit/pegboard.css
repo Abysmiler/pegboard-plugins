@@ -1,13 +1,19 @@
 /*
- * pegboard.css：让插件页面看起来像 Pegboard 的一部分。颜色、阴影、圆角和滚动条都取自 Pegboard 0.0.8，浅色和深色
- * 跟着 prefers-color-scheme 变（Pegboard 0.0.9 起，这个媒体查询和 Pegboard 的主题一致）。只定义变量和最基本的页面
- * 样式，不管组件长什么样。变量名都以 --pb- 开头，插件自己的变量换个前缀，免得以后冲突。
+ * pegboard.css：让插件页面看起来像 Pegboard 的一部分。只定义变量和最基本的页面样式，不管组件长什么样。变量名都以 --pb-
+ * 开头，插件自己的变量换个前缀，免得以后冲突。浅色和深色跟着 prefers-color-scheme 变（Pegboard 0.0.9 起，这个媒体查询
+ * 和 Pegboard 的主题一致）。
  *
- * 字体：Pegboard 的英文用 Inter，插件拿不到 Pegboard 的字体文件，这里先用 Windows 自带的 Segoe UI。要完全一样，
- * 在插件里自带 Inter（比如 npm 包 @fontsource-variable/inter），再把 --pb-font 改成以 "Inter Variable" 开头。
+ * 第一行引用 Pegboard 提供的共享样式（Pegboard 0.0.10 起，见接入约定“Pegboard 提供的样式”）：变量取 Pegboard 当前的
+ * 值，字体是 Pegboard 界面用的 Inter，插件不用自己带字体。下面的变量写在 :where(:root) 里，是备用值，优先级为 0：引用
+ * 成功时让给 Pegboard 的值；在更早的 Pegboard 里或者不在 Pegboard 里时，用这些值，字体是 Windows 自带的 Segoe UI。
+ * 插件要改哪个变量，在自己的样式里写 :root { --pb-…: … } 就能盖过两者。
  */
+@import url("http://pegboard-plugin.localhost/shared/pegboard.css");
+
 :root {
   color-scheme: light dark;
+}
+:where(:root) {
   --pb-font: "Segoe UI Variable Text", "Segoe UI", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
   --pb-mono: "Cascadia Mono", Consolas, monospace;
   --pb-bg: #f4f4f3;
@@ -35,9 +41,18 @@
   --pb-button-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14), 0 1px 2px rgba(0, 0, 0, 0.06);
   --pb-radius-card: 22px;
   --pb-radius-control: 10px;
+  /* 动效：苹果式的弹簧，pop 用于出现，smooth 用于较大的移动，quick 用于短的移动和消失，tint 用于颜色。 */
+  --pb-dur-pop: 600ms;
+  --pb-ease-pop: linear(0, 0.0928, 0.2806, 0.4785, 0.6487, 0.7791, 0.8712, 0.9318, 0.969, 0.9901, 1.0007, 1.0052, 1.0063, 1.0057, 1.0046, 1.0033, 1.0022, 1.0014, 1.0008, 1);
+  --pb-dur-smooth: 750ms;
+  --pb-ease-smooth: linear(0, 0.0596, 0.186, 0.3294, 0.4656, 0.584, 0.6819, 0.7601, 0.821, 0.8677, 0.9029, 0.9292, 0.9487, 0.963, 0.9734, 0.9809, 0.9864, 0.9903, 0.9931, 0.9951, 0.9966, 0.9976, 0.9983, 0.9988, 1);
+  --pb-dur-quick: 450ms;
+  --pb-ease-quick: linear(0, 0.194, 0.4801, 0.6966, 0.8328, 0.9113, 0.9541, 0.9767, 0.9884, 0.9942, 0.9972, 0.9986, 0.9993, 1, 1);
+  --pb-dur-tint: 350ms;
+  --pb-ease-tint: linear(0, 0.2641, 0.5938, 0.8007, 0.9083, 0.9595, 0.9826, 0.9927, 0.997, 0.9988, 0.9995, 1);
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :where(:root) {
     --pb-bg: #131314;
     --pb-surface: #222224;
     --pb-tile: #2b2b2e;
@@ -64,10 +79,10 @@
   }
 }
 @media (prefers-contrast: more) {
-  :root { --pb-scroll: rgba(0, 0, 0, 0.75); --pb-scroll-hover: #000; }
+  :where(:root) { --pb-scroll: rgba(0, 0, 0, 0.75); --pb-scroll-hover: #000; }
 }
 @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
-  :root { --pb-scroll: rgba(255, 255, 255, 0.75); --pb-scroll-hover: #fff; }
+  :where(:root) { --pb-scroll: rgba(255, 255, 255, 0.75); --pb-scroll-hover: #fff; }
 }
 
 html, body { height: 100%; }
