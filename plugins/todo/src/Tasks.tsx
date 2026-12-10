@@ -134,7 +134,8 @@ export function Tasks({ data, sections, view, today, selected, onSelect, folds, 
       selectionMode="single"
       selectionBehavior="replace"
       selectedKeys={selected ? [selected] : []}
-      onSelectionChange={keys => { const id = [...keys][0]; onSelect(id === undefined ? null : String(id)); }}
+      // A click on the open task keeps it open (Esc or × closes it), as in other todo apps.
+      onSelectionChange={keys => { const id = [...keys][0]; if (id !== undefined) onSelect(String(id)); }}
       dragAndDropHooks={hooks}
     >
       {items.map(s => (

@@ -1,13 +1,13 @@
-// Where 待办's data lives: Pegboard's text for this plugin, read once when the page connects and written back shortly
-// after each change. Nothing is written until the saved text has been read and understood (see model.load).
+// Where 待办's data lives: Pegboard's text for this plugin, read once when the page connects and written back at once
+// after each change (saver.ts). Nothing is written until the saved text has been read and understood (model.load).
 
 import { connect } from '@pegboard/kit';
-import type { Pegboard } from '@pegboard/kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { dayOf } from './dates.ts';
 import type { Day } from './dates.ts';
 import { LIMIT, empty, load, size } from './model.ts';
 import type { Data } from './model.ts';
+import { Saver } from './saver.ts';
 
 export type Status =
   | { kind: 'connecting' }
@@ -16,16 +16,13 @@ export type Status =
   /** The saved text could not be read: nothing is shown, nothing is written over it. */
   | { kind: 'problem'; text: string };
 
-const DELAY = 400;
-
 export function useTodo() {
   const [status, setStatus] = useState<Status>({ kind: 'connecting' });
   const [data, setData] = useState<Data>(empty);
   const [failed, setFailed] = useState<string | null>(null);
-  const pegboard = useRef<Pegboard | null>(null);
   const latest = useRef(data);
-  const written = useRef<string | null>(null);
-  const timer = useRef(0);
+  /** Created once the saved text has been read and understood; until then nothing is written. */
+  const saver = useRef<Saver | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -36,9 +33,8 @@ export function useTodo() {
         const text = await p.data.read();
         const result = load(text);
         if ('problem' in result) { setStatus({ kind: 'problem', text: result.problem }); return; }
-        pegboard.current = p;
+        saver.current = new Saver(text, value => p.data.write(value), setFailed);
         latest.current = result.data;
-        written.current = text;
         setData(result.data);
         setStatus({ kind: 'ready', offline: false });
       } catch (e) {
@@ -48,42 +44,18 @@ export function useTodo() {
     return () => { live = false; };
   }, []);
 
-  /** Writes what is not saved yet. A failure is shown and kept until a later write succeeds. */
-  const save = useCallback(async () => {
-    window.clearTimeout(timer.current);
-    const p = pegboard.current;
-    if (!p) return;
-    const text = JSON.stringify(latest.current);
-    if (text === written.current) return;
-    try {
-      await p.data.write(text);
-      written.current = text;
-      if (JSON.stringify(latest.current) === text) setFailed(null);
-    } catch (e) {
-      setFailed((e as Error).message);
-    }
-  }, []);
-
-  /** Applies a change at once and saves it shortly after; several quick changes become one write. */
+  /** Applies a change at once and saves it at once (see saver.ts). */
   const update = useCallback((change: (d: Data) => Data) => {
     const next = change(latest.current);
     if (next === latest.current) return;
     latest.current = next;
     setData(next);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => void save(), DELAY);
-  }, [save]);
+    saver.current?.keep(JSON.stringify(next));
+  }, []);
 
-  // Pegboard may close the page at any time (an update, a removal, quitting): save when it is hidden or leaves.
-  useEffect(() => {
-    const now = () => void save();
-    addEventListener('pagehide', now);
-    document.addEventListener('visibilitychange', now);
-    return () => { removeEventListener('pagehide', now); document.removeEventListener('visibilitychange', now); };
-  }, [save]);
-
+  const retry = useCallback(() => saver.current?.retry(), []);
   const usage = useMemo(() => size(data) / LIMIT, [data]);
-  return { status, data, update, failed, retry: save, usage };
+  return { status, data, update, failed, retry, usage };
 }
 
 /** Today's date, which changes at midnight and when the page comes back after a while. */

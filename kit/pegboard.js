@@ -55,8 +55,9 @@ function open(port) {
   let request = 0;
   /** @type {Map<number, { resolve: (value: string | null) => void, reject: (error: Error) => void }>} */
   const waiting = new Map();
-  /** @type {Promise<unknown>} */
-  let queue = Promise.resolve();
+  /** Requests not sent yet, oldest first; at most one is out at a time. @type {{ fields: object, attempt: number, resolve: (v: string | null) => void, reject: (e: Error) => void }[]} */
+  const queue = [];
+  let sending = false;
   /** @type {Map<number, Task>} */
   const tasks = new Map();
   let lastTask = 0;
@@ -72,24 +73,42 @@ function open(port) {
     }
   };
 
-  /** 一次一个：等上一条回复再发下一条。`busy` 时稍等再试，最多三次。 */
-  function call(/** @type {object} */ fields) {
-    const send = async () => {
-      for (let attempt = 0; ; attempt++) {
-        try {
-          return await new Promise((resolve, reject) => {
-            const id = ++request;
-            waiting.set(id, { resolve, reject });
-            port.postMessage({ type: 'pegboard:data', request: id, ...fields });
-          });
-        } catch (e) {
-          if (!(e instanceof PegboardError) || e.code !== 'busy' || attempt >= 3) throw e;
-          await new Promise(r => setTimeout(r, 150 * (attempt + 1)));
+  /** Sends the oldest waiting request now, in this same turn of the event loop: a page being closed may not get another. */
+  function next() {
+    if (sending || !queue.length) return;
+    sending = true;
+    const job = /** @type {(typeof queue)[number]} */ (queue[0]);
+    const id = ++request;
+    new Promise((resolve, reject) => {
+      waiting.set(id, { resolve, reject });
+      port.postMessage({ type: 'pegboard:data', request: id, ...job.fields });
+    }).then(
+      value => { queue.shift(); job.resolve(/** @type {string | null} */ (value)); },
+      e => {
+        // `busy`: try the same request again shortly, still ahead of the ones behind it.
+        if (e instanceof PegboardError && e.code === 'busy' && job.attempt < 3) {
+          job.attempt++;
+          sending = false;
+          setTimeout(next, 150 * job.attempt);
+          return;
         }
-      }
-    };
-    const result = queue.then(send, send);
-    queue = result.catch(() => {});
+        queue.shift();
+        job.reject(e);
+      },
+    ).finally(() => {
+      if (queue[0] === job) return; // waiting to try again
+      sending = false;
+      next();
+    });
+  }
+
+  /**
+   * One request at a time, in the order they were made: each waits for the reply to the one before. When nothing is
+   * out, the request is posted at once, before this call returns.
+   */
+  function call(/** @type {object} */ fields) {
+    const result = new Promise((resolve, reject) => queue.push({ fields, attempt: 0, resolve, reject }));
+    next();
     return /** @type {Promise<string | null>} */ (result);
   }
 

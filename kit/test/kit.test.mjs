@@ -123,6 +123,10 @@ test('pegboard.js speaks the contract over the port Pegboard hands over', async 
   });
   const { connect, PegboardError } = await import('../pegboard.js');
   const { port1: host, port2 } = new MessageChannel();
+  // What the page posts, as it posts it.
+  const sent = [];
+  const post = port2.postMessage.bind(port2);
+  port2.postMessage = m => { sent.push(m); post(m); };
   listeners.forEach(fn => fn({ source: {}, data: { type: 'pegboard:connect' }, ports: [port2] }));
   assert.equal(listeners.length, 1, 'a message from another window is ignored');
   listeners[0]({ source: parent, data: { type: 'pegboard:connect' }, ports: [port2] });
@@ -145,6 +149,16 @@ test('pegboard.js speaks the contract over the port Pegboard hands over', async 
   };
   const pegboard = await connect();
   assert.ok(pegboard);
+  // A request is posted before the call returns when nothing else is out: a page being closed may get no later turn.
+  // The next one waits for the reply to the first.
+  const out = sent.length;
+  const first = pegboard.data.read();
+  assert.equal(sent.length, out + 1, 'posted at once');
+  const second = pegboard.data.read();
+  assert.equal(sent.length, out + 1, 'the second waits');
+  await first;
+  await second;
+  assert.equal(sent.length, out + 2);
   assert.equal(await connect(), pegboard, 'one connection per page');
   assert.equal(await pegboard.data.read(), null);
   // Several writes at once go one after another; a busy answer is tried again.
