@@ -121,7 +121,7 @@ port.postMessage({ type: 'pegboard:task', task: 1, state: 'done', note: '已导�
 
 ## 浅色和深色（0.0.9，可选）
 
-插件页面的 `prefers-color-scheme` 和 Pegboard 的主题一致：用户在“设置 › 外观”选浅色或深色，插件页面就是浅色或深色；选“跟随系统”时和 Windows 一致。要跟着变，用这个媒体查询写两套颜色，并声明 `color-scheme: light dark`，让滚动条和表单控件也跟着变。工具包的 `pegboard.css` 已经这样做了，变量的颜色和 Pegboard 一致。不用这个媒体查询的插件保持自己的配色。更早的 Pegboard 里，这个媒体查询跟的是 Windows。
+插件页面的 `prefers-color-scheme` 和 Pegboard 的主题一致：用户在“设置 › 通用”的主题里选浅色或深色，插件页面就是浅色或深色；选“跟随系统”时和 Windows 一致。要跟着变，用这个媒体查询写两套颜色，并声明 `color-scheme: light dark`，让滚动条和表单控件也跟着变。工具包的 `pegboard.css` 已经这样做了，变量的颜色和 Pegboard 一致。不用这个媒体查询的插件保持自己的配色。更早的 Pegboard 里，这个媒体查询跟的是 Windows。
 
 ## 被 Pegboard 占用的组合键（0.0.6，0.0.8 增加三个）
 
