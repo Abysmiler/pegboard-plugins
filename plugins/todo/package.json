@@ -1,0 +1,25 @@
+{
+  "name": "todo",
+  "private": true,
+  "type": "module",
+  "description": "Pegboard 的待办插件。",
+  "scripts": {
+    "dev": "vite build --watch --mode development",
+    "check": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "pack": "npm run build && pegboard-pack dist"
+  },
+  "dependencies": {
+    "@internationalized/date": "3.12.4",
+    "@pegboard/kit": "*",
+    "react": "19.3.1",
+    "react-aria-components": "1.23.0",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.8"
+  }
+}

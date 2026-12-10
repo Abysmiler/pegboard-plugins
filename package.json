@@ -4,10 +4,11 @@
   "type": "module",
   "workspaces": [
     "kit",
-    "template"
+    "template",
+    "plugins/*"
   ],
   "scripts": {
-    "test": "node --test \"kit/test/*.test.mjs\"",
+    "test": "node --test \"kit/test/*.test.mjs\" \"plugins/*/test/*.test.mjs\"",
     "build": "npm run build --workspaces --if-present"
   },
   "engines": {
