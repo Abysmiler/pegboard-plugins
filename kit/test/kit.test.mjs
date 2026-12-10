@@ -205,7 +205,9 @@ test("pegboard.css takes Pegboard's shared style first and keeps its own values 
   assert.ok(css.startsWith('@import url("http://pegboard-plugin.localhost/shared/pegboard.css");'), 'the import comes first');
   // A fallback sits in :where(:root), which counts for nothing, so Pegboard's :root values win and a plugin's own
   // :root still overrides both.
-  const plain = [...css.matchAll(/(?:^|\})\s*:root\s*\{([^}]*)\}/g)].map((m) => m[1]).join('');
-  assert.doesNotMatch(plain, /--pb-/, 'no variable outside :where(:root)');
+  // Every --pb- declaration must sit in a :where(:root) block, wherever it is: at the top, after the @import, or inside
+  // a media query. Take those blocks out and nothing with --pb- may be left.
+  const outside = css.replace(/:where\(:root\)\s*\{[^}]*\}/g, '');
+  assert.doesNotMatch(outside, /--pb-[a-z0-9-]+\s*:/, 'no variable outside :where(:root)');
   assert.deepEqual([...new Set([...css.matchAll(/--pb-([a-z0-9-]+):/g)].map((m) => m[1]))].sort(), [...SHARED].sort());
 });

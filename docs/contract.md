@@ -130,7 +130,7 @@ Pegboard 给插件页面提供一份共享样式：`http://pegboard-plugin.local
 这份样式里有：
 - **字体**：Pegboard 界面用的 Inter（拉丁字母和数字）。中文用 Windows 自带的 Noto Sans SC 或微软雅黑。字体文件在同一目录的 `inter.woff2`，样式表自己会引用它。
 - **变量**：见下表。
-- **主题**：浅色、深色和高对比度各一套，跟着 `prefers-color-scheme` 和 `prefers-contrast` 切换，见“浅色和深色”。
+- **主题**：浅色和深色两套，跟着 `prefers-color-scheme` 切换，见“浅色和深色”。系统要求高对比度（`prefers-contrast: more`）时，只有滚动条变深，其他颜色不变，插件要自己适配高对比度。
 
 | 变量 | 用途 |
 |---|---|
