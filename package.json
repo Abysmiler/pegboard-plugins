@@ -1,0 +1,16 @@
+{
+  "name": "pegboard-plugins",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "kit",
+    "template"
+  ],
+  "scripts": {
+    "test": "node --test \"kit/test/*.test.mjs\"",
+    "build": "npm run build --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=22.2"
+  }
+}

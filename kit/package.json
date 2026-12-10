@@ -1,0 +1,19 @@
+{
+  "name": "@pegboard/kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "写 Pegboard 插件用的工具包：页面里的 pegboard.js 和 pegboard.css，构建插件和打包时的检查。",
+  "exports": {
+    ".": {
+      "types": "./pegboard.d.ts",
+      "default": "./pegboard.js"
+    },
+    "./pegboard.css": "./pegboard.css",
+    "./rules": "./rules.mjs",
+    "./pack": "./pack.mjs"
+  },
+  "bin": {
+    "pegboard-pack": "./pack.mjs"
+  }
+}

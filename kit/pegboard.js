@@ -1,0 +1,162 @@
+// pegboard.js：插件页面和 Pegboard 说话用的小库，对应接入约定 1（docs/contract.md）。没有依赖，不用构建：
+// 复制到页面旁边用 <script type="module"> 引入，或者在构建工具里 import。
+//
+// 一定要在入口模块里静态引入它：Pegboard 在页面加载完时只发一次连接消息，这个模块一加载就开始等，晚了就收不到。
+
+const MAX_RUNNING = 8;
+const MAX_TITLE = 40;
+const MAX_NOTE = 80;
+const LIMIT = 1 << 20;
+
+/** Pegboard 回的错误码：`busy` 稍后可以重试，`too-large` 超过 1 MiB，`invalid` 请求不对，`storage` 本机读写失败。 */
+export class PegboardError extends Error {
+  /** @param {string} code @param {string} message */
+  constructor(code, message) {
+    super(message);
+    this.name = 'PegboardError';
+    this.code = code;
+  }
+}
+
+const MESSAGES = {
+  busy: 'Pegboard 正在处理上一个请求。',
+  'too-large': '内容超过 1 MiB，没有保存。',
+  invalid: '请求的格式不对。',
+  storage: '本机读写没有成功。',
+};
+
+/** @type {Promise<MessagePort | null>} */
+const arrived = new Promise(resolve => {
+  // 不在框架里（比如开发时直接用浏览器打开）：没有 Pegboard。
+  if (window.parent === window) return resolve(null);
+  addEventListener('message', function listen(event) {
+    if (event.source !== window.parent || event.data?.type !== 'pegboard:connect' || event.ports.length !== 1) return;
+    removeEventListener('message', listen);
+    resolve(event.ports[0]);
+  });
+});
+
+/** @type {Promise<import('./pegboard').Pegboard | null> | null} */
+let connection = null;
+
+/**
+ * 连上 Pegboard。在 Pegboard 里得到一个连接；不在 Pegboard 里（浏览器直接打开）或 `timeout` 毫秒内没等到，得到 null。
+ * 多次调用得到同一个连接。
+ * @param {{ timeout?: number }} [options]
+ */
+export function connect({ timeout = 5000 } = {}) {
+  connection ??= Promise.race([arrived, new Promise(resolve => setTimeout(resolve, timeout, null))])
+    .then(port => (port ? open(port) : null));
+  return connection;
+}
+
+/** @param {MessagePort} port */
+function open(port) {
+  let request = 0;
+  /** @type {Map<number, { resolve: (value: string | null) => void, reject: (error: Error) => void }>} */
+  const waiting = new Map();
+  /** @type {Promise<unknown>} */
+  let queue = Promise.resolve();
+  /** @type {Map<number, Task>} */
+  const tasks = new Map();
+  let lastTask = 0;
+
+  port.onmessage = ({ data: m }) => {
+    if (m?.type === 'pegboard:data-result' && waiting.has(m.request)) {
+      const { resolve, reject } = /** @type {NonNullable<ReturnType<typeof waiting.get>>} */ (waiting.get(m.request));
+      waiting.delete(m.request);
+      if (m.ok) resolve(m.value ?? null);
+      else reject(new PegboardError(String(m.error), MESSAGES[/** @type {keyof MESSAGES} */ (m.error)] ?? '操作没有完成。'));
+    } else if (m?.type === 'pegboard:cancel' && Number.isSafeInteger(m.task)) {
+      tasks.get(m.task)?._cancel();
+    }
+  };
+
+  /** 一次一个：等上一条回复再发下一条。`busy` 时稍等再试，最多三次。 */
+  function call(/** @type {object} */ fields) {
+    const send = async () => {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          return await new Promise((resolve, reject) => {
+            const id = ++request;
+            waiting.set(id, { resolve, reject });
+            port.postMessage({ type: 'pegboard:data', request: id, ...fields });
+          });
+        } catch (e) {
+          if (!(e instanceof PegboardError) || e.code !== 'busy' || attempt >= 3) throw e;
+          await new Promise(r => setTimeout(r, 150 * (attempt + 1)));
+        }
+      }
+    };
+    const result = queue.then(send, send);
+    queue = result.catch(() => {});
+    return /** @type {Promise<string | null>} */ (result);
+  }
+
+  class Task {
+    /** @param {import('./pegboard').TaskInit} init */
+    constructor(init) {
+      const title = text(init.title, MAX_TITLE, 'title');
+      if (typeof init.background !== 'boolean' || typeof init.cancellable !== 'boolean') {
+        throw new TypeError('任务要写明 background 和 cancellable（true 或 false）。');
+      }
+      if ([...tasks.values()].filter(t => t.running).length >= MAX_RUNNING) {
+        throw new RangeError(`一个页面同时最多 ${MAX_RUNNING} 个运行中的任务。`);
+      }
+      this.id = ++lastTask;
+      this.running = true;
+      /** 用户在 Pegboard 里点了取消（只有 cancellable 的任务会收到）。收到后尽快停下，再调用 cancelled()。 */
+      this.oncancel = /** @type {(() => void) | null} */ (null);
+      tasks.set(this.id, this);
+      this._send({ state: 'running', title, background: init.background, cancellable: init.cancellable, ...(init.percent === undefined ? {} : { percent: percent(init.percent) }) });
+    }
+    /** 进度 0～100；null 表示不知道。 @param {number | null} value */
+    progress(value) { this._running({ percent: percent(value) }); }
+    /** 改任务名。 @param {string} title */
+    rename(title) { this._running({ title: text(title, MAX_TITLE, 'title') }); }
+    /** 做完了。 @param {string} [note] */
+    done(note) { this._end('done', note); }
+    /** 失败了。 @param {string} [note] */
+    fail(note) { this._end('failed', note); }
+    /** 按用户的要求停下了。 @param {string} [note] */
+    cancelled(note) { this._end('cancelled', note); }
+    _running(/** @type {object} */ fields) { if (this.running) this._send({ state: 'running', ...fields }); }
+    _end(/** @type {string} */ state, /** @type {string | undefined} */ note) {
+      if (!this.running) return;
+      const extra = note === undefined ? {} : { note: text(note, MAX_NOTE, 'note') };
+      this.running = false;
+      this._send({ state, ...extra });
+      tasks.delete(this.id);
+    }
+    _cancel() { if (this.running) this.oncancel?.(); }
+    _send(/** @type {object} */ fields) { port.postMessage({ type: 'pegboard:task', task: this.id, ...fields }); }
+  }
+
+  return {
+    data: {
+      /** 读出这个插件保存的文本；从没保存过是 null。 */
+      read: () => call({ op: 'read' }),
+      /** 整份替换保存的文本，最多 1 MiB（UTF-8）。写进磁盘后才算完成。 @param {string} value */
+      write: async (value) => {
+        if (typeof value !== 'string') throw new TypeError('只能保存字符串。');
+        if (new TextEncoder().encode(value).length > LIMIT) throw new PegboardError('too-large', MESSAGES['too-large']);
+        await call({ op: 'write', value });
+      },
+    },
+    /** 开始一个要 Pegboard 知道的耗时任务。 @param {import('./pegboard').TaskInit} init */
+    task: (init) => new Task(init),
+  };
+}
+
+/** @param {unknown} value @param {number} max @param {string} what */
+function text(value, max, what) {
+  const s = typeof value === 'string' ? value.trim() : '';
+  if (!s || [...s].length > max || /\p{Cc}/u.test(s)) throw new TypeError(`${what} 要有 1～${max} 个字符，不能有换行。`);
+  return s;
+}
+/** @param {number | null} value */
+function percent(value) {
+  if (value === null) return null;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100) throw new RangeError('进度要在 0～100 之间。');
+  return value;
+}

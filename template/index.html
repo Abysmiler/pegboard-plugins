@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>我的插件</title>
+    <script type="module" src="./src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>我的插件</h1>
+      <p class="sub">从模板开始的插件。下面的便笺会存进 Pegboard，关掉再打开还在。</p>
+      <textarea aria-label="便笺" placeholder="写点什么…" disabled></textarea>
+      <p class="row">
+        <span role="status" id="status">正在连接 Pegboard…</span>
+        <button type="button" id="task" disabled>演示一个任务</button>
+      </p>
+    </main>
+  </body>
+</html>

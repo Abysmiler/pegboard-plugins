@@ -1,0 +1,91 @@
+/*
+ * pegboard.css：让插件页面看起来像 Pegboard 的一部分。颜色、阴影、圆角和滚动条都取自 Pegboard 0.0.8，浅色和深色
+ * 跟着 prefers-color-scheme 变（Pegboard 0.0.9 起，这个媒体查询和 Pegboard 的主题一致）。只定义变量和最基本的页面
+ * 样式，不管组件长什么样。变量名都以 --pb- 开头，插件自己的变量换个前缀，免得以后冲突。
+ *
+ * 字体：Pegboard 的英文用 Inter，插件拿不到 Pegboard 的字体文件，这里先用 Windows 自带的 Segoe UI。要完全一样，
+ * 在插件里自带 Inter（比如 npm 包 @fontsource-variable/inter），再把 --pb-font 改成以 "Inter Variable" 开头。
+ */
+:root {
+  color-scheme: light dark;
+  --pb-font: "Segoe UI Variable Text", "Segoe UI", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --pb-mono: "Cascadia Mono", Consolas, monospace;
+  --pb-bg: #f4f4f3;
+  --pb-surface: #ffffff;
+  --pb-tile: #f0f0f2;
+  --pb-ink: #0a0a0a;
+  --pb-ink2: #262626;
+  --pb-ink3: #404040;
+  --pb-sub: #737373;
+  --pb-faint: #a3a3a3;
+  --pb-line: rgba(0, 0, 0, 0.06);
+  --pb-hover: rgba(0, 0, 0, 0.045);
+  --pb-press: rgba(0, 0, 0, 0.065);
+  --pb-edge: rgba(0, 0, 0, 0.14);
+  --pb-blue: #2b7fff;
+  --pb-blue-soft: rgba(43, 127, 255, 0.18);
+  --pb-dot: #fb2c36;
+  --pb-pri: #171717;
+  --pb-pri-ink: #ffffff;
+  --pb-scrim: rgba(24, 24, 27, 0.16);
+  --pb-scroll: rgba(0, 0, 0, 0.42);
+  --pb-scroll-hover: rgba(0, 0, 0, 0.56);
+  --pb-lift: 0 0 0 0.5px rgba(0, 0, 0, 0.07), 0 1px 2px rgba(0, 0, 0, 0.04), 0 16px 32px -22px rgba(0, 0, 0, 0.22);
+  --pb-float: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 24px 48px -20px rgba(0, 0, 0, 0.32), 0 2px 6px rgba(0, 0, 0, 0.05);
+  --pb-button-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --pb-radius-card: 22px;
+  --pb-radius-control: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pb-bg: #131314;
+    --pb-surface: #222224;
+    --pb-tile: #2b2b2e;
+    --pb-ink: #f5f5f5;
+    --pb-ink2: #e7e7e7;
+    --pb-ink3: #c9c9c9;
+    --pb-sub: #a1a1a6;
+    --pb-faint: #6f6f75;
+    --pb-line: rgba(255, 255, 255, 0.08);
+    --pb-hover: rgba(255, 255, 255, 0.06);
+    --pb-press: rgba(255, 255, 255, 0.09);
+    --pb-edge: rgba(255, 255, 255, 0.1);
+    --pb-blue: #3d8bff;
+    --pb-blue-soft: rgba(61, 139, 255, 0.24);
+    --pb-dot: #ff4d55;
+    --pb-pri: #f2f2f2;
+    --pb-pri-ink: #111111;
+    --pb-scrim: rgba(0, 0, 0, 0.45);
+    --pb-scroll: rgba(255, 255, 255, 0.35);
+    --pb-scroll-hover: rgba(255, 255, 255, 0.5);
+    --pb-lift: 0 0 0 0.5px rgba(255, 255, 255, 0.07), 0 16px 32px -20px rgba(0, 0, 0, 0.7);
+    --pb-float: 0 0 0 0.5px rgba(255, 255, 255, 0.09), 0 24px 48px -16px rgba(0, 0, 0, 0.75);
+    --pb-button-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+}
+@media (prefers-contrast: more) {
+  :root { --pb-scroll: rgba(0, 0, 0, 0.75); --pb-scroll-hover: #000; }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root { --pb-scroll: rgba(255, 255, 255, 0.75); --pb-scroll-hover: #fff; }
+}
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--pb-bg);
+  color: var(--pb-ink2);
+  font: 14px/1.5 var(--pb-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 和 Pegboard 一样的细滚动条：没有箭头，轨道透明，悬停时变粗。 */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb {
+  min-height: 32px;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--pb-scroll) padding-box;
+}
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { border-width: 2px; background-color: var(--pb-scroll-hover); }
