@@ -1,7 +1,7 @@
 {
   "id": "todo",
   "name": "待办",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "category": "效率",
   "contract": {
     "min": 1,
