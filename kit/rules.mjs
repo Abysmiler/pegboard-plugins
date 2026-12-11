@@ -103,21 +103,37 @@ export function checkFiles(files) {
 /** The repository index is extensible. Unlike a plugin manifest, it ignores unknown fields at every level. */
 export function checkCatalog(text) {
   if (typeof text !== 'string' || bytes(text) > (256 << 10)) return { problem: '目录不能超过 256 KiB。' };
-  let catalog;
-  try { catalog = JSON.parse(text); } catch { return { problem: '目录不是有效的 JSON。' }; }
-  if (catalog?.format !== 1) return { problem: '不支持这个目录格式。' };
+  let catalog, members = -1; // The reviver also visits a synthetic root member.
+  const nonIntegral = new WeakMap();
+  try {
+    catalog = JSON.parse(text, function (key, value, context) {
+      if (!Array.isArray(this)) ++members;
+      if (typeof value === 'number' && !/^(?:0|[1-9][0-9]*)$/.test(context.source)) {
+        const fields = nonIntegral.get(this) ?? new Set(); fields.add(key); nonIntegral.set(this, fields);
+      }
+      return value;
+    });
+  } catch { return { problem: '目录不是有效的 JSON。' }; }
+  // JSON.parse keeps only the last of two equal keys. Count key tokens in the already-valid input,
+  // skipping complete strings (including escaped quotes), and compare to the surviving members.
+  const keys = text.matchAll(/"(?:[^"\\]|\\.)*"\s*(:)?/g);
+  for (const token of keys) if (token[1]) --members;
+  if (members !== 0) return { problem: '目录的对象不能重复声明字段。' };
+  const uint = (o, key) => integer(o?.[key]) && !nonIntegral.get(o)?.has(key);
+  if (catalog?.format !== 1 || !uint(catalog,'format')) return { problem: '不支持这个目录格式。' };
   if (!Array.isArray(catalog.plugins) || catalog.plugins.length > 64) return { problem: '目录最多列 64 个插件。' };
   const ids = new Set(), hashes = new Set();
   for (const p of catalog.plugins) {
-    if (!validId(p?.id) || ids.has(p.id) || !label(p.name, 80) || !label(p.category, 40) || !label(p.summary, 160)) return { problem: '目录标识重复或插件信息无效。' };
+    if (!validId(p?.id) || ids.has(p.id) || !label(p.summary, 160)) return { problem: '目录标识重复或插件信息无效。' };
     ids.add(p.id);
     if (!Array.isArray(p.releases) || !p.releases.length || p.releases.length > 64) return { problem: '每个插件应有 1 到 64 个发行版本。' };
     const versions = new Set();
     for (const r of p.releases) {
       const v = r?.version;
+      if (!label(r?.name, 80) || !label(r?.category, 40)) return { problem: '发行版本缺少有效的名称或分类。' };
       if (typeof v !== 'string' || v.split('.').length !== 3 || !v.split('.').every(n => integer(Number(n)) && String(Number(n)) === n) || versions.has(v)) return { problem: '目录版本必须是不重复的三段非负十进制整数。' };
       const range = r.contract;
-      if (!integer(range?.min) || !integer(range?.max) || range.min > range.max) return { problem: '目录版本的接入范围无效。' };
+      if (!uint(range, 'min') || !uint(range, 'max') || range.min > range.max) return { problem: '目录版本的接入范围无效。' };
       if (typeof r.sha256 !== 'string' || r.sha256.length !== 64 || !/^[0-9a-f]+$/.test(r.sha256) || hashes.has(r.sha256)) return { problem: '目录指纹重复或不是 64 位小写 SHA-256。' };
       versions.add(v); hashes.add(r.sha256);
     }
