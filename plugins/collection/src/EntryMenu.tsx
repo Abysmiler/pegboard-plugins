@@ -1,0 +1,40 @@
+import { useEffect, useRef, useState } from 'react';
+import { Button, Dialog, Menu, MenuItem, Popover, Separator } from 'react-aria-components';
+import { categories, readYear, statuses } from './model.ts';
+import type { Entry, Status } from './model.ts';
+
+export interface Target { entry: Entry; anchor: HTMLButtonElement }
+export function EntryMenu({ target, saving, close, change, remove }: {
+  target: Target; saving: boolean; close: () => void;
+  change: (s: Status, year?: string) => void; remove: () => void;
+}) {
+  const { entry, anchor } = target, anchorRef = useRef(anchor), input = useRef<HTMLInputElement>(null);
+  const [pane, setPane] = useState<'status' | 'year'>('status');
+  const [year, setYear] = useState(String(entry.year ?? new Date().getFullYear())), [error, setError] = useState('');
+  const labels = categories[entry.kind].states;
+  useEffect(() => { if (pane === 'year') { input.current?.focus(); input.current?.select(); } }, [pane]);
+  function accept() {
+    if (saving) return;
+    try { readYear(year, new Date().getFullYear()); } catch (e) { setError((e as Error).message); return; }
+    change('done', year);
+  }
+  return <Popover isOpen triggerRef={anchorRef} placement="bottom end" offset={2} containerPadding={6}
+    className="pop" aria-label={`${entry.title}的选项`} onOpenChange={open => { if (!open) close(); }}>
+    {pane === 'status' ? <Menu aria-label={`${entry.title}的状态`} className="menu" autoFocus="first" onAction={key => {
+      if (saving) return;
+      if (key === 'year') setPane('year'); else if (key === 'remove') remove(); else change(key as Status);
+    }}>
+      {statuses.map((s, i) => <MenuItem key={s} id={s} className="option" textValue={labels[i]} aria-label={`${labels[i]}${entry.status===s?'，当前状态':''}`}>
+        {labels[i]}{entry.status===s && <span aria-hidden="true">✓</span>}
+      </MenuItem>)}
+      <Separator className="separator" />
+      {entry.kind !== 'games' && <MenuItem id="year" className="option secondary">设置年份…</MenuItem>}
+      <MenuItem id="remove" className="option secondary">移出收藏</MenuItem>
+    </Menu> : <Dialog aria-label={entry.kind==='books'?'读完年份':'看完年份'} className="year-pane">
+      <div className="year-head"><Button aria-label="返回状态菜单" onPress={()=>setPane('status')}>‹</Button><label htmlFor="year">{entry.kind==='books'?'读完年份':'看完年份'}</label></div>
+      <div className="year-input"><input id="year" ref={input} value={year} inputMode="numeric" maxLength={4} readOnly={saving} aria-invalid={!!error} aria-describedby={error?'year-error':undefined}
+        onChange={e=>{setYear(e.target.value);setError('')}} onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing&&e.keyCode!==229){e.preventDefault();accept()}}}/><Button className="action" isDisabled={saving} onPress={accept}>确定</Button></div>
+      {error && <p id="year-error" className="field-error" role="alert">{error}</p>}
+    </Dialog>}
+  </Popover>;
+}

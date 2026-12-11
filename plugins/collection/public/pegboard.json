@@ -1,0 +1,8 @@
+{
+  "id": "collection",
+  "name": "收藏",
+  "version": "0.0.1",
+  "category": "生活",
+  "contract": { "min": 1, "max": 1 },
+  "entry": "index.html"
+}

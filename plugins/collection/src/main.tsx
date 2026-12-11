@@ -1,0 +1,20 @@
+import { connect } from '@pegboard/kit';
+import '@pegboard/kit/pegboard.css';
+import { createRoot } from 'react-dom/client';
+import { Collection } from './Collection.tsx';
+import { CollectionStore } from './storage.ts';
+import './style.css';
+
+const root = createRoot(document.getElementById('root')!);
+async function load() {
+  root.render(<main className="notice" role="status">正在读取收藏…</main>);
+  try {
+    const host = await connect();
+    if (!host) throw new Error('请在 Pegboard 中打开收藏。');
+    const store = await CollectionStore.open(host.data);
+    root.render(<Collection store={store} />);
+  } catch (e) {
+    root.render(<main className="notice"><p role="alert">{e instanceof Error ? e.message : '未能读取收藏，原资料未改动。'}</p><button type="button" onClick={load}>重试</button></main>);
+  }
+}
+void load();

@@ -20,6 +20,7 @@ Pegboard 0.0.11 起可在“工具 › 安装插件 › 官方插件…”中按
 | `kit/` | 开发工具包：页面里用的 `pegboard.js` 和 `pegboard.css`，打包用的 `pack.mjs`，和 Pegboard 一致的检查规则 `rules.mjs` |
 | `template/` | 新插件从这里复制 |
 | `plugins/todo/` | 待办，设计见 [DESIGN.md](plugins/todo/DESIGN.md) |
+| `plugins/collection/` | [收藏](plugins/collection/README.md)：离线书单、片单和游戏目录，可随工作台预装，也可单独安装或卸载 |
 
 ## 标识和发布
 
