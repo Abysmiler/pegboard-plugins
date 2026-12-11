@@ -16,7 +16,7 @@ button:disabled, [data-disabled] { opacity: .45; cursor: default; }
 .kind[data-selected] { color: var(--pb-ink); font-weight: 650; }
 .kind[data-selected]::after { content: ''; position: absolute; inset: auto 0 -1px; height: 3px; border-radius: 2px; background: currentColor; }
 .kind[data-focus-visible] { outline-offset: -3px; }
-.actions, .year-head, .year-input, .quick, .feedback { display: flex; align-items: center; gap: 8px; }
+.actions, .year-head, .year-input, .feedback { display: flex; align-items: center; gap: 8px; }
 .actions { min-width: 0; }
 .icon, .quiet, .action, .year-head button, .feedback button, .notice button { min-height: 32px; padding: 5px 10px; border-radius: 6px; font-size: 13px; white-space: nowrap; }
 .icon { display: grid; place-items: center; width: 32px; padding: 0; }
@@ -37,10 +37,21 @@ h2 { margin: 0; font-size: 20px; line-height: 1.32; font-weight: 650; font-varia
 .name { min-width: 0; overflow-wrap: anywhere; font-size: 15px; font-weight: 540; }
 .state { flex: none; }
 .item:hover:not(:disabled), .item[aria-expanded=true] { border-color: var(--pb-edge); background: var(--pb-tile); }
-.quick { padding: 5px 6px 5px 12px; margin-bottom: 19px; border: 1px solid var(--hair); border-radius: 8px; flex-wrap: wrap; background: var(--pb-surface); }
-.quick:focus-within { border-color: var(--pb-blue); }
-.quick input { flex: 1 1 110px; width: 0; border: 0; padding-inline: 0; background: transparent; outline: none; }
-.quick select { max-width: 135px; font-size: 13px; }
+#add[aria-expanded=true]:not([data-focus-visible]) { box-shadow: inset 0 0 0 1px var(--pb-edge); }
+.quick-pop { width: min(352px, calc(100vw - 2 * var(--gutter))); overflow-y: auto; padding: 16px; border: 1px solid color-mix(in srgb, var(--pb-ink) 20%, var(--pb-surface)); border-radius: 12px; background: var(--pb-surface); color: var(--pb-ink2); }
+.quick-entry { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 13px; align-items: center; }
+.quick-art { width: 34px; height: 42px; color: var(--pb-ink3); }
+.quick-label { display: block; color: var(--pb-sub); font-size: 12px; font-weight: 600; letter-spacing: .03em; }
+.quick-title { display: block; width: 100%; height: 36px; margin-top: 2px; padding: 0 0 4px; border: 0; border-bottom: 1px solid var(--pb-edge); border-radius: 0; background: transparent; color: var(--pb-ink); font-size: 19px; font-weight: 550; line-height: 1.35; letter-spacing: .015em; caret-color: var(--pb-blue); }
+.quick-title::placeholder { font-weight: 400; color: var(--pb-sub); }
+.quick-title:focus { outline: none; border-color: var(--pb-blue); box-shadow: inset 0 -1px var(--pb-blue); }
+.quick-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 18px; }
+.quick-actions button { min-height: 32px; padding: 0 12px; border-radius: 7px; font-size: 13px; }
+.quick-platform { margin-right: auto; max-width: min(48%, 150px); height: 32px; padding: 0 5px; font-size: 12px; }
+.quick-save { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 68px; background: var(--pb-pri); color: var(--pb-pri-ink); font-weight: 600; }
+.quick-save svg { opacity: .75; }
+.quick-pop .quick-save:hover:not(:disabled) { background: color-mix(in srgb, var(--pb-pri) 86%, var(--pb-surface)); }
+.quick-save:disabled { opacity: 1; background: var(--pb-press); color: var(--pb-sub); }
 .empty, .notice { padding: 48px 16px; text-align: center; }
 .empty h2 { font-size: 17px; font-weight: 550; margin-bottom: 8px; }
 .pop, .feedback { color: var(--pb-ink2); background: var(--pb-surface); border: 1px solid var(--hair); box-shadow: var(--pb-float); }
@@ -68,4 +79,4 @@ h2 { margin: 0; font-size: 20px; line-height: 1.32; font-weight: 650; font-varia
   :root { --gutter: 16px; } .tools { gap: 8px; } .actions { gap: 4px; } .name { font-size: 14.5px; }
   .tools[data-search=true] .kinds { display: none; } .tools[data-search=true] .actions { width: 100%; } .query { width: 0; flex: 1; }
 }
-@media(forced-colors:active) { .kind[data-selected]::after { background: Highlight; } .item, .pop, .action { border: 1px solid CanvasText; } .option[data-focused] { outline: 2px solid Highlight; outline-offset: -2px; } }
+@media(forced-colors:active) { .kind[data-selected]::after { background: Highlight; } .item, .pop, .action, .quick-pop, .quick-save { border: 1px solid CanvasText; } .quick-title:focus { outline: 2px solid Highlight; outline-offset: 1px; } .option[data-focused] { outline: 2px solid Highlight; outline-offset: -2px; } }
