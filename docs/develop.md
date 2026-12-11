@@ -62,7 +62,7 @@ task?.done('已导出');
 
 1. 改 `public/pegboard.json` 里的 `version`，打包。
 2. 在本仓库的 GitHub 发行版里发布：标签 `<标识>-v<版本>`，附件只放 `<标识>-<版本>.zip`。
-3. 核对已上传附件的 SHA-256（Windows 可用 `Get-FileHash -Algorithm SHA256 -LiteralPath <附件>`），按[接入约定](contract.md)的“官方目录格式 1”把版本、接入范围和小写指纹追加到 `catalog.json`。不要拿新构建的同名包代替旧附件。
+3. 核对已上传附件的 SHA-256（Windows 可用 `Get-FileHash -Algorithm SHA256 -LiteralPath <附件>`）。按[接入约定](contract.md)的“官方目录格式 1”向 `catalog.json` 追加一条发行记录：名称、分类、版本和接入范围照抄这个 ZIP 里的清单，指纹用小写。即使新版改名，也保留旧记录，不用新构建的同名包代替已发布的附件。
 4. 在仓库根目录跑 `npm test` 检查目录；发行版和目录都上线后，再在隔离版的“官方插件…”里试真实安装。
 
 ## 仓库里的命令
