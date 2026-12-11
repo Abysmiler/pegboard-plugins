@@ -68,9 +68,17 @@ export function Collection({ store }: { store: CollectionStore }) {
     </header>
     {error&&!target&&mode!=='add'&&<div className="write-error" role="alert">未保存：{error}</div>}
     <div className="scroll" ref={scroller}><TabPanel id={kind} className="page" aria-busy={saving}>
-      {list.map(group=><section className="group" key={group.key} aria-label={group.title}><header><h2>{group.title}</h2><span className="count">{group.items.length} {c.unit}</span></header><ul>{group.items.map(e=><li key={e.id}>
-        <button type="button" className="item" data-entry={e.id} aria-haspopup="menu" aria-expanded={target?.entry.id===e.id} onClick={ev=>{setError('');setTarget({entry:e,anchor:ev.currentTarget})}}><span className="name">{e.title}</span><span className="state">{c.states[statuses.indexOf(e.status)]}</span></button>
-      </li>)}</ul></section>)}
+      {list.map(group => {
+        const byYear = group.key.startsWith('y:');
+        return <section className="group" key={group.key} aria-label={group.title}>
+          <header><h2>{group.title}</h2><span className="count">{byYear && c.states[statuses.indexOf('done')] + ' '}{group.items.length} {c.unit}</span></header>
+          <ul>{group.items.map(e => <li key={e.id}>
+            <button type="button" className="item" data-entry={e.id} aria-haspopup="menu" aria-expanded={target?.entry.id===e.id} onClick={ev=>{setError('');setTarget({entry:e,anchor:ev.currentTarget})}}>
+              <span className="name">{e.title}</span><span className={byYear ? 'sr' : 'state'}>{c.states[statuses.indexOf(e.status)]}</span>
+            </button>
+          </li>)}</ul>
+        </section>;
+      })}
       {!list.length &&<div className="empty"><h2>{query.trim()?'没有找到作品':'还没有收录作品'}</h2><Button className="quiet" onPress={query.trim()?cancel:addMode}>{query.trim()?'清除搜索':'收录作品'}</Button></div>}
     </TabPanel></div>
   </Tabs>

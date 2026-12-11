@@ -27,6 +27,18 @@ test('films support backdating; games keep platforms, not years; duplicate title
   assert.equal(groups(lib,'games','gris')[0].items[0].year,null);assert.deepEqual(decode(JSON.stringify(lib)),lib);
   assert.equal(without(lib,'f1').entries.length,2); assert.equal(groups(lib,'books')[0].items[0].id,'b1');
 });
+test('only completion years use year keys; counts reflect the filtered items', () => {
+  const lib = decode(JSON.stringify({ version: 1, entries: [
+    { id: 'b1', kind: 'books', title: '山茶', status: 'done', year: 2023, platform: null },
+    { id: 'b2', kind: 'books', title: '冬牧场', status: 'done', year: 2023, platform: null },
+    { id: 'b3', kind: 'books', title: '山中', status: 'active', year: null, platform: null },
+    { id: 'g1', kind: 'games', title: 'GRIS', status: 'done', year: null, platform: '2023' },
+  ] }));
+  const counts = (kind, query) => groups(lib, kind, query).map(g => [g.key, g.items.length]);
+  assert.deepEqual(counts('books'), [['plan', 1], ['y:2023', 2]]);
+  assert.deepEqual(counts('books', '山'), [['plan', 1], ['y:2023', 1]]);
+  assert.deepEqual(counts('games'), [['p:2023', 1]]);
+});
 test('unreadable, future schema, duplicate IDs and malformed state never turn into writable empty data', async () => {
   const e = one().entries[0];
   for (const text of ['', '{', '{"version":2,"entries":[]}', JSON.stringify({version:1,entries:[e,e]}), ...[{kind:'constructor'},{status:'done',year:null},{year:2023},{platform:'Steam'},{title:' '}].map(p=>JSON.stringify({version:1,entries:[{...e,...p}]}))]) {
