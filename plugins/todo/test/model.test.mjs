@@ -43,8 +43,9 @@ test('the add box puts a task first, with what the view says', () => {
   d = addTask(d, { kind: 'important' }, '体检', today, 'b', 2);
   d = addTask(d, { kind: 'list', id: 'work' }, '开会', today, 'c', 3);
   d = addTask(d, { kind: 'list', id: 'gone' }, '无处可去', today, 'd', 4);
+  d = addTask(d, { kind: 'planned' }, '整理计划', today, 'e', 5);
   assert.deepEqual(d.tasks.map(t => [t.title, t.list, t.date, t.important]), [
-    ['无处可去', INBOX, null, false], ['开会', 'work', null, false], ['体检', INBOX, null, true], ['写周报', INBOX, today, false],
+    ['整理计划', INBOX, today, false], ['无处可去', INBOX, null, false], ['开会', 'work', null, false], ['体检', INBOX, null, true], ['写周报', INBOX, today, false],
   ]);
 });
 

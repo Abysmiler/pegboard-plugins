@@ -138,7 +138,7 @@ export function App() {
     : live.kind === 'important' ? { icon: <Star size={28} />, text: '没有标为重要的任务' }
     : live.kind === 'done' ? { icon: <DoneCircle size={28} />, text: '还没有完成的任务' }
     : { icon: <List size={28} />, text: '这个清单还没有任务' };
-  const tag = live.kind === 'today' || live.kind === 'planned' ? '今天' : live.kind === 'important' ? '重要' : null;
+  const tag = live.kind === 'planned' ? '今天' : live.kind === 'important' ? '重要' : null;
 
   return (
     <I18nProvider locale="zh-CN">
