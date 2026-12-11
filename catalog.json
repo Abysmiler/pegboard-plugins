@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "plugins": [
+    {
+      "id": "todo",
+      "name": "待办",
+      "category": "效率",
+      "summary": "用清单整理任务，安排日期和重复事项。",
+      "releases": [
+        {
+          "version": "0.0.1",
+          "contract": {
+            "min": 1,
+            "max": 1
+          },
+          "sha256": "69072c6b3192b96cdfb557c991a0c6834d6cf05bdfb8b00da40a069421ca9fa2"
+        }
+      ]
+    }
+  ]
+}
