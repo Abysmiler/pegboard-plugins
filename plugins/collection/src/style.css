@@ -1,6 +1,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 :root { --gutter: clamp(20px, 3vw, 32px); --group-fill: color-mix(in srgb, var(--pb-ink) 1.7%, var(--pb-surface)); --hair: color-mix(in srgb, var(--pb-ink) 12%, var(--pb-surface)); }
 body, #root { height: 100%; }
+#root { position: relative; }
 body { background: var(--pb-surface); color: var(--pb-ink2); }
 button, input, select { font: inherit; color: inherit; }
 button { border: 0; background: transparent; cursor: pointer; }
@@ -65,4 +66,4 @@ h2 { margin: 0; font-size: 20px; line-height: 1.32; font-weight: 650; font-varia
   :root { --gutter: 16px; } .tools { min-height: 51px; gap: 8px; } .actions { gap: 4px; } .name { font-size: 14.5px; }
   .tools[data-search=true] .kinds { display: none; } .tools[data-search=true] .actions { width: 100%; } .query { width: 0; flex: 1; }
 }
-@media(forced-colors:active) { .kind[data-selected]::after { background: Highlight; } .works, .pop, .action { border: 1px solid CanvasText; } .option[data-focused] { outline: 2px solid Highlight; outline-offset: -2px; } }
+@media(forced-colors:active) { .kind[data-selected]::after { background: Highlight; } .group ul, .pop, .action { border: 1px solid CanvasText; } .option[data-focused] { outline: 2px solid Highlight; outline-offset: -2px; } }

@@ -10,7 +10,10 @@ async function load() {
   root.render(<main className="notice" role="status">正在读取收藏…</main>);
   try {
     const host = await connect();
-    if (!host) throw new Error('请在 Pegboard 中打开收藏。');
+    if (!host) {
+      root.render(<main className="notice" role="alert">未连接 Pegboard。请在工作台里关闭并重新打开收藏标签。</main>);
+      return;
+    }
     const store = await CollectionStore.open(host.data);
     root.render(<Collection store={store} />);
   } catch (e) {

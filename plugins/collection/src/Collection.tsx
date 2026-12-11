@@ -11,7 +11,7 @@ function focusEntry(id: string, reveal = false) {
   requestAnimationFrame(() => {
     const b = document.querySelector<HTMLButtonElement>(`[data-entry="${CSS.escape(id)}"]`);
     if (b) { b.focus({ preventScroll: true }); if (reveal) b.scrollIntoView({ block: 'nearest' }); }
-    else document.querySelector<HTMLButtonElement>('#add')?.focus({ preventScroll: true });
+    else document.querySelector<HTMLElement>('.query, #add')?.focus({ preventScroll: true });
   });
 }
 const failure = (e: unknown) => e instanceof Error ? e.message : '写入失败，请重试。';
@@ -24,7 +24,7 @@ export function Collection({ store }: { store: CollectionStore }) {
   const entryField=useRef<HTMLInputElement>(null), searchField=useRef<HTMLInputElement>(null), scroller=useRef<HTMLDivElement>(null);
   const c=categories[kind], list=groups(store.value,kind,query);
   useEffect(()=>{if(mode==='add'){scroller.current?.scrollTo(0,0);entryField.current?.focus()}else if(mode==='search')searchField.current?.focus()},[mode]);
-  useEffect(()=>{if(!notice)return;const t=setTimeout(()=>setNotice(null),6500);return ()=>clearTimeout(t)},[notice]);
+  useEffect(()=>{if(!notice||saving||error)return;const t=setTimeout(()=>setNotice(null),6500);return ()=>clearTimeout(t)},[notice,saving,error]);
   useEffect(()=>{
     function key(e:KeyboardEvent){
       if(e.isComposing||e.keyCode===229)return;
@@ -48,18 +48,18 @@ export function Collection({ store }: { store: CollectionStore }) {
   function change(s:Status, year?:string){
     if(!target)return;const {entry}=target, now=new Date().getFullYear();
     const text=s==='done'&&entry.kind!=='games'?`已归入 ${year===undefined?entry.year??now:Number(year.normalize('NFKC').trim())} 年`:`已标为${c.states[statuses.indexOf(s)]}`;
-    void commit(d=>setStatus(d,entry.id,s,now,year),text,entry.id,()=>{setTarget(null);focusEntry(entry.id,year!==undefined)});
+    void commit(d=>setStatus(d,entry.id,s,now,year),text,entry.id,()=>{setTarget(null);focusEntry(entry.id,true)});
   }
   async function undo(){if(!notice||saving)return;const {id}=notice;setError('');setSaving(true);
     try{if(await store.undo()){setNotice({text:'已撤销',undo:false,id});focusEntry(id,true)}}catch(e){setError(failure(e))}finally{setSaving(false)}}
-  return <Tabs className="library" selectedKey={kind} onSelectionChange={k=>{if(k!==kind){reset();setNotice(null);setKind(k as Kind);scroller.current?.scrollTo(0,0)}}}>
+  return <><Tabs className="library" selectedKey={kind} onSelectionChange={k=>{if(k!==kind){reset();setNotice(null);setKind(k as Kind);scroller.current?.scrollTo(0,0)}}}>
     <header className="tools" data-search={mode==='search'}><h1 className="sr">收藏</h1>
       <TabList className="kinds" aria-label="收藏类别">{kinds.map(k=><Tab key={k} id={k} className="kind">{categories[k].label}</Tab>)}</TabList>
       <div className="actions">{mode==='search'?<><input className="query" ref={searchField} aria-label={'搜索'+c.label} placeholder={'搜索'+c.label} value={query} onChange={e=>{setQuery(e.target.value);scroller.current?.scrollTo(0,0)}} onKeyDown={e=>{if(e.key==='Escape'&&!e.nativeEvent.isComposing)cancel()}}/><Button className="quiet" onPress={cancel}>取消</Button></>:<>
         <Button id="find" className="icon" aria-label="搜索当前分类" onPress={()=>{reset();setMode('search')}}><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></Button>
         <Button id="add" className="action" aria-expanded={mode==='add'} isDisabled={saving} onPress={mode==='add'?cancel:addMode}>{mode==='add'?'取消':<><span aria-hidden="true">＋</span> 收录</>}</Button></>}</div>
     </header>
-    {error&&<div className="write-error" role="alert">未保存：{error}</div>}
+    {error&&!target&&<div className="write-error" role="alert">未保存：{error}</div>}
     <div className="scroll" ref={scroller}><TabPanel id={kind} className="page" aria-busy={saving}>
       {mode==='add'&&<div role="group" aria-label="收录作品" className="quick"><input ref={entryField} aria-label={c.field} placeholder={c.field} maxLength={160} value={name} readOnly={saving} onChange={e=>setName(e.target.value)} onKeyDown={e=>{if(e.nativeEvent.isComposing||e.keyCode===229)return;if(e.key==='Enter'){e.preventDefault();collect()}else if(e.key==='Escape')cancel()}}/>
         {kind==='games'&&<select aria-label="平台（选填）" value={platform} disabled={saving} onChange={e=>setPlatform(e.target.value)}><option value="">平台（选填）</option>{platforms.map(p=><option key={p}>{p}</option>)}</select>}<Button className="action" isDisabled={saving||!name.trim()} onPress={collect}>收录</Button></div>}
@@ -68,7 +68,8 @@ export function Collection({ store }: { store: CollectionStore }) {
       </li>)}</ul></section>)}
       {!list.length && mode!=='add'&&<div className="empty"><h2>{query.trim()?'没有找到作品':'还没有收录作品'}</h2><Button className="quiet" onPress={query.trim()?cancel:addMode}>{query.trim()?'清除搜索':'收录作品'}</Button></div>}
     </TabPanel></div>
-    {target&&<EntryMenu key={target.entry.id} target={target} saving={saving} close={()=>setTarget(null)} change={change} remove={()=>{const id=target.entry.id;void commit(d=>without(d,id),'已移出收藏',id,()=>{setTarget(null);focusEntry(id)})}}/>}
+  </Tabs>
+    {target&&<EntryMenu key={target.entry.id} target={target} saving={saving} writeError={error} close={()=>{setTarget(null);target.anchor.focus({preventScroll:true})}} change={change} remove={()=>{const id=target.entry.id;void commit(d=>without(d,id),'已移出收藏',id,()=>{setTarget(null);focusEntry(id)})}}/>}
     {notice&&<div className="feedback" role="status"><span>{notice.text}</span>{notice.undo&&<Button isDisabled={saving} onPress={undo}>撤销</Button>}</div>}
-  </Tabs>;
+  </>;
 }
