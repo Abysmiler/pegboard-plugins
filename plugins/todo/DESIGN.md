@@ -34,6 +34,8 @@ Pegboard 的待办插件。第一版按标准的待办软件来做：左栏是�
 - **搜索。** 按 Ctrl+F，在全部清单里搜标题和备注，结果按清单分组。
 - **键盘。** ↑↓ 选任务，Esc 关闭详情或菜单。不占用 Pegboard 的组合键。
 
+有 Edge 和 Playwright Core 时，可对构建后的页面运行 `node plugins/todo/test/list-ui.mjs`，检查任务行与添加提示。若 Playwright Core 不在当前仓库，用 `PEGBOARD_PLAYWRIGHT_CORE` 指向已有安装。此检查只用内存中的示例任务。
+
 ## 数据
 
 清单和任务存成一份带版本号的 JSON，放在 Pegboard 给每个插件的文本里。这份文本最多 1 MiB，大约能放三四千条任务。
