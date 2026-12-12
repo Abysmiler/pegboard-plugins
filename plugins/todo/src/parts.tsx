@@ -111,10 +111,10 @@ export function ListMenu({ lists, current, onPick, label = '移到清单' }: { l
   );
 }
 
-/** “今天 · 12月10日 周四”. */
+/** “今天（12月10日 周四）”. */
 export const fullDay = (day: Day, today: Day) => {
   const label = dayLabel(day, today);
   const d = new Date(`${day}T00:00`);
   const md = `${d.getMonth() + 1}月${d.getDate()}日 ${weekday(day)}`;
-  return label === '今天' || label === '明天' || label === '昨天' ? `${label} · ${md}` : md;
+  return label === '今天' || label === '明天' || label === '昨天' ? `${label}（${md}）` : md;
 };

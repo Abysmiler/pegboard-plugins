@@ -25,6 +25,7 @@ export function App() {
   const { status, data, update, failed, retry, usage } = useTodo();
   const today = useToday();
   const [view, setView] = useState<View>({ kind: 'today' });
+  const [mode, setMode] = useState<'add' | 'search' | null>(null);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [folds, setFolds] = useState<Record<string, boolean>>({});
@@ -34,8 +35,11 @@ export function App() {
   const [drawer, setDrawer] = useState(false);
   const addInput = useRef<HTMLInputElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
-
-  const searching = query.trim() !== '';
+  const addTrigger = useRef<HTMLButtonElement>(null);
+  const searchTrigger = useRef<HTMLButtonElement>(null);
+  const drawerTrigger = useRef<HTMLButtonElement>(null);
+  const finding = mode === 'search';
+  const searching = finding && query.trim() !== '';
   // A list that has gone (deleted here) falls back to 今天.
   const live: View = view.kind === 'list' && !data.lists.some(l => l.id === view.id) ? { kind: 'today' } : view;
   const sections = useMemo(() => (searching ? M.search(data, query) : M.sections(data, live, today)), [data, live, today, query, searching]);
@@ -43,7 +47,46 @@ export function App() {
   const task = selected ? M.find(data, selected) : undefined;
   const list = live.kind === 'list' ? data.lists.find(l => l.id === live.id) : undefined;
 
-  const go = useCallback((next: View) => { setView(next); setQuery(''); setRenaming(false); setDrawer(false); }, []);
+  // The input stays mounted so hiding it to search does not throw away a draft.
+  const openInput = useCallback((next: 'add' | 'search') => {
+    if (next === 'add' && !addInput.current) return;
+    // Title and step edits commit on blur, before a shortcut unmounts their detail panel.
+    if (document.activeElement instanceof HTMLTextAreaElement) document.activeElement.blur();
+    if (next === 'add') setQuery('');
+    setDrawer(false);
+    setSelected(null);
+    setMode(next);
+    requestAnimationFrame(() => {
+      if (next === 'search') searchInput.current?.select();
+      else {
+        addInput.current?.scrollIntoView({ block: 'nearest' });
+        addInput.current?.focus();
+      }
+    });
+  }, []);
+  const closeInput = () => {
+    setMode(null);
+    setQuery('');
+    const trigger = finding ? searchTrigger : addTrigger;
+    requestAnimationFrame(() => trigger.current?.focus());
+  };
+  const closeDrawer = useCallback(() => {
+    setDrawer(false);
+    requestAnimationFrame(() => drawerTrigger.current?.focus());
+  }, []);
+  useEffect(() => {
+    if (!drawer) return;
+    const narrow = matchMedia('(max-width: 760px)');
+    const sync = () => { if (!narrow.matches) setDrawer(false); };
+    document.querySelector<HTMLButtonElement>('.side .nav')?.focus();
+    narrow.addEventListener('change', sync);
+    return () => narrow.removeEventListener('change', sync);
+  }, [drawer]);
+
+  const go = (next: View) => {
+    setView(next); setMode(null); setQuery(''); setRenaming(false);
+    if (drawer) closeDrawer();
+  };
   const removeTask = useCallback((id: string) => {
     const t = M.find(data, id);
     if (!t) return;
@@ -79,7 +122,7 @@ export function App() {
   const newList = () => {
     const id = newId();
     update(d => M.addList(d, '新清单', id));
-    setView({ kind: 'list', id }); setQuery(''); setRenaming(true); setDrawer(false);
+    setView({ kind: 'list', id }); setMode(null); setQuery(''); setRenaming(true); setDrawer(false);
   };
   const deleteList = () => {
     if (!list || list.id === M.INBOX) return;
@@ -108,13 +151,18 @@ export function App() {
   keys.current = { task, act };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229 || document.querySelector('[role="menu"], [role="dialog"], [role="alertdialog"]')) return;
       const k = e.key.toLowerCase();
       if (e.ctrlKey && !e.altKey && !e.shiftKey && (k === 'n' || k === 'f')) {
         e.preventDefault();
-        (k === 'n' ? addInput : searchInput).current?.focus();
+        openInput(k === 'n' ? 'add' : 'search');
         return;
       }
-      if (typing() || document.querySelector('[role="menu"], [role="dialog"], [role="alertdialog"]')) return;
+      if (drawer) {
+        if (e.key === 'Escape') closeDrawer();
+        return;
+      }
+      if (typing()) return;
       const { task: t, act: a } = keys.current;
       if (e.ctrlKey && !e.altKey && !e.shiftKey && k === 'd' && t) { e.preventDefault(); a.done(t.id, t.done === null); }
       else if (e.key === 'Delete' && t) { e.preventDefault(); a.remove(t.id); }
@@ -122,7 +170,7 @@ export function App() {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, []);
+  }, [drawer, closeDrawer, openInput]);
 
   if (status.kind === 'connecting') return <div className="center" role="status">正在读取待办…</div>;
   if (status.kind === 'problem') {
@@ -145,20 +193,43 @@ export function App() {
       <div className={`app${drawer ? ' drawer-open' : ''}`}>
         <Sidebar data={data} view={live} counts={counts} searching={searching} onView={go} onNewList={newList} onDropTasks={dropTasks}
           onMoveList={(id, target, where) => update(d => M.moveList(d, id, target, where))} />
-        {drawer ? <div className="drawer-scrim" onClick={() => setDrawer(false)} /> : null}
-        <main className="main">
-          <header className="head">
-            <Button className="icon-button drawer-button" aria-label="列表" onPress={() => setDrawer(true)}><MenuIcon /></Button>
+        {drawer ? <div className="drawer-scrim" onClick={closeDrawer} /> : null}
+        <main className="main" inert={drawer}>
+          <header className="head" data-finding={finding}>
+            <Button ref={drawerTrigger} className="icon-button drawer-button" aria-label="列表" aria-expanded={drawer}
+              onPress={() => { setSelected(null); setDrawer(true); }}><MenuIcon /></Button>
             {renaming && list ? (
               <ListName name={list.name} onDone={name => { if (name !== null) update(d => M.renameList(d, list.id, name)); setRenaming(false); }} />
             ) : <h1>{title}</h1>}
             {sub ? <span className="head-sub">{sub}</span> : null}
-            <SearchField aria-label="搜索任务" value={query} onChange={q => { setQuery(q); setSelected(null); }} className="search">
-              <Search size={16} />
-              <Input ref={searchInput} placeholder="搜索任务" />
-              {query ? <Button className="search-clear" aria-label="清除搜索"><Clear size={16} /></Button> : <kbd>Ctrl+F</kbd>}
-            </SearchField>
-            {list && !searching ? (
+            {finding ? (
+              <div className="find-active" onKeyDownCapture={e => {
+                if (e.key !== 'Escape') return;
+                e.stopPropagation();
+                if (!e.nativeEvent.isComposing && e.keyCode !== 229) closeInput();
+              }}>
+                <SearchField aria-label="搜索任务" value={query} onChange={q => { setQuery(q); setSelected(null); }} className="search">
+                  <Search size={16} />
+                  <Input ref={searchInput} placeholder="搜索任务" />
+                  {query ? <Button className="search-clear" aria-label="清除搜索"><Clear size={16} /></Button> : <kbd>Ctrl+F</kbd>}
+                </SearchField>
+                <Button className="end-find" onPress={closeInput}>取消</Button>
+              </div>
+            ) : (
+              <div className="commands">
+                <span title="搜索任务 (Ctrl+F)">
+                  <Button ref={searchTrigger} className="icon-button" aria-label="搜索任务" aria-keyshortcuts="Control+F"
+                    onPress={() => openInput('search')}><Search size={19} /></Button>
+                </span>
+                {live.kind !== 'done' ? (
+                  <span title="添加任务 (Ctrl+N)">
+                    <Button ref={addTrigger} className="new-task" aria-expanded={mode === 'add'} aria-keyshortcuts="Control+N"
+                      onPress={() => openInput('add')}><Add size={17} />添加任务</Button>
+                  </span>
+                ) : null}
+              </div>
+            )}
+            {list && !finding ? (
               <MenuTrigger>
                 <Button className="icon-button" aria-label={`更多选项：${list.name}`}><More /></Button>
                 <Popover className="popover" placement="bottom end">
@@ -176,9 +247,13 @@ export function App() {
           {status.offline ? <Banner>不在 Pegboard 里：改动只留在这个页面，关掉就没了。</Banner> : null}
           {usage >= 0.8 ? <Banner>数据已经用了 {Math.round(usage * 100)}%（上限 1 MiB）。可以在清单的“更多选项”里删除已完成的任务。</Banner> : null}
 
-          <div className="scroll">
-            {!searching && live.kind !== 'done' ? (
-              <div className="add">
+          <div className="scroll" onClickCapture={e => {
+            // Collapsing on blur would move the clicked task between pointerdown and pointerup.
+            if (mode !== 'add' || addInput.current?.value.trim()) return;
+            if (e.target instanceof Element && !e.target.closest('.add')) setMode(null);
+          }}>
+            {live.kind !== 'done' ? (
+              <div className="add" hidden={mode !== 'add'}>
                 <Add size={20} />
                 <input
                   ref={addInput}
@@ -187,6 +262,11 @@ export function App() {
                   maxLength={M.MAX_TITLE}
                   autoComplete="off"
                   onKeyDown={e => {
+                    if (e.key === 'Escape' && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+                      e.stopPropagation();
+                      closeInput();
+                      return;
+                    }
                     // A plugin's page cannot submit forms (its frame has no allow-forms), so Enter is handled here.
                     if (!enter(e)) return;
                     const input = e.currentTarget;
