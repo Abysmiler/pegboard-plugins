@@ -75,6 +75,41 @@ try {
       await p.locator('iframe').focus();
       await p.keyboard.press('d');
       assert.equal(await input.inputValue(), 'abdc', 'returning from a modal without hiding the frame');
+      // Exercise the real built field in a controlled clip. In the second case it is entirely
+      // inside the viewport but outside a scrollport, so checking only the viewport is not enough.
+      for (const [mode, top] of [['viewport', '-200vh'], ['clipped', '60px'], ['partial', '24px']]) {
+        const styles = await input.evaluate((el, top) => {
+          const parent = el.parentElement;
+          const saved = [parent.style.cssText, el.style.cssText];
+          parent.style.cssText = 'position:fixed;left:20px;top:20px;width:240px;height:40px;overflow:clip;padding:0';
+          if (top === '-200vh') parent.style.overflow = 'visible';
+          el.style.cssText = `position:absolute;top:${top};left:8px;width:120px;height:30px;margin:0`;
+          el.focus({ preventScroll: true });
+          el.setSelectionRange(1, 1);
+          return saved;
+        }, top);
+        const geometry = await input.evaluate(el => {
+          const box = el.getBoundingClientRect(), clip = el.parentElement.getBoundingClientRect();
+          return { active: document.activeElement === el, inView: box.top >= 0 && box.bottom <= innerHeight,
+            overlap: box.bottom > clip.top && box.top < clip.bottom };
+        });
+        assert.deepEqual(geometry, { active: true, inView: mode !== 'viewport', overlap: mode === 'partial' });
+        await toggle(true); await toggle(false);
+        if (mode === 'partial') {
+          await input.and(f.locator(':focus')).waitFor();
+          await p.keyboard.press('e');
+          assert.equal(await input.inputValue(), 'aebdc');
+        } else {
+          assert.ok(await p.locator('button').evaluate(el => el === document.activeElement), `${dir} ${mode} must not take focus`);
+          await p.keyboard.press('x');
+          await p.keyboard.press('Enter');
+          assert.equal(await input.inputValue(), 'abdc');
+        }
+        await input.evaluate((el, [parent, field]) => {
+          el.parentElement.style.cssText = parent;
+          el.style.cssText = field;
+        }, styles);
+      }
       const other = f.locator('button:visible').first();
       await other.focus();
       await toggle(true); await toggle(false);
