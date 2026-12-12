@@ -38,7 +38,7 @@ input, textarea { caret-color: var(--focus); }
 }
 @media (prefers-reduced-motion: reduce) { .new-task:not(:disabled):active { transform: none; } }
 
-.app { display: flex; position: relative; height: 100%; user-select: none; overflow: clip; max-width: 1480px; margin-inline: auto; }
+.app { display: flex; position: relative; height: 100%; user-select: none; overflow: clip; }
 .center { display: grid; height: 100%; place-items: center; color: var(--muted); }
 .problem { display: flex; max-width: 440px; align-items: flex-start; gap: 12px; padding: 16px 20px; color: var(--pb-ink2); }
 .problem svg, .banner svg { color: var(--pb-dot); }
@@ -64,7 +64,7 @@ kbd { color: var(--muted); font: inherit; font-size: 12px; white-space: nowrap; 
 .new-list { margin-top: auto; color: var(--muted); flex-shrink: 0; }
 
 /* 标题与按需展开的输入框 */
-.main { display: flex; flex-direction: column; min-width: 0; flex: 1; max-width: 852px; margin-inline: auto; padding: 24px var(--gutter) 0; }
+.main { display: flex; flex-direction: column; min-width: 0; flex: 1; max-width: 852px; padding: 24px var(--gutter) 0; }
 .head { display: flex; align-items: center; flex: none; gap: 12px; margin-bottom: 8px; padding-block: 0 16px; border-bottom: 1px solid var(--hair); }
 .head h1, .list-name { min-width: 0; max-width: none; margin: 0; overflow: hidden; color: var(--pb-ink); font-size: 1.728rem; font-weight: 650; line-height: 38px; text-overflow: ellipsis; white-space: nowrap; }
 .list-name { flex: 1; padding: 0 4px; border: 1px solid var(--field-edge); border-radius: 8px; background: var(--paper); }
@@ -218,7 +218,6 @@ kbd { color: var(--muted); font: inherit; font-size: 12px; white-space: nowrap; 
   .row-text { column-gap: 8px; }
   .facts { font-size: 12px; }
 }
-@media (min-width: 1200px) { .app:has(.detail) .main { padding-inline: 28px; } }
 @media (max-width: 1199px) {
   .app:has(.detail) .row-title { flex-grow: 0; }
   .detail { position: absolute; z-index: 6; inset: 0 0 0 auto; box-shadow: var(--pb-float); }

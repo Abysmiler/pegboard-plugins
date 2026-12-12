@@ -92,6 +92,33 @@ try {
   await view('已完成');
   assert.equal(await addButton.count(), 0);
   await view('今天');
+  // Extra space belongs after the list and details, not before the sidebar or heading.
+  async function checkLayout(width, open) {
+    const layout = await page.evaluate(() => {
+      const rect = selector => document.querySelector(selector).getBoundingClientRect();
+      const side = rect('.side'), head = rect('.head'), main = rect('.main');
+      const detail = document.querySelector('.detail')?.getBoundingClientRect();
+      return { left: side.left, gap: head.left - side.right, listGap: rect('.rows').left - side.right,
+        line: head.width, end: main.right, detail: detail?.left };
+    });
+    assert.equal(layout.left, 0, `sidebar at ${width}`);
+    assert.ok(layout.gap >= 32 && layout.gap <= 48, `heading gap at ${width}: ${layout.gap}`);
+    assert.equal(layout.listGap, layout.gap);
+    assert.ok(layout.line <= 788, `reading width at ${width}`);
+    if (!open) assert.equal(layout.detail, undefined);
+    else if (width >= 1200) assert.equal(layout.detail, layout.end);
+    else assert.ok(layout.detail < layout.end);
+    return layout.gap;
+  }
+  for (const width of [2560, 1920, 1200, 1199, 960]) {
+    await page.setViewportSize({ width, height: 800 });
+    const gap = await checkLayout(width, false);
+    await row.getByText('归还图书').click();
+    await close.waitFor();
+    assert.equal(await checkLayout(width, true), gap);
+    await close.click();
+    assert.equal(await checkLayout(width, false), gap);
+  }
   await page.setViewportSize({ width: 380, height: 420 });
   const drawer = button('列表');
   await drawer.focus();
