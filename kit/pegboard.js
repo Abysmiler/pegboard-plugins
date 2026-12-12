@@ -199,13 +199,44 @@ if (typeof document !== 'undefined' && document.documentElement.hasAttribute('da
       if (editor === target && document.hasFocus() && document.activeElement !== editor) editor = null;
     });
   }, true);
+  // Out-of-flow boxes escape scrollports between them and their containing block.
+  /** @param {HTMLElement} node */
+  function clipParent(node) {
+    const { position } = getComputedStyle(node);
+    if (position === 'absolute' || position === 'fixed') return node.offsetParent instanceof HTMLElement ? node.offsetParent : null;
+    return node.parentElement;
+  }
+  // checkVisibility() still succeeds for boxes scrolled outside a clipping ancestor. Intersect
+  // synchronously: focus can return from a modal before a new observer callback or frame.
+  /** @param {HTMLElement} field */
+  function inView(field) {
+    const box = field.getBoundingClientRect();
+    let left = Math.max(0, box.left), right = Math.min(document.documentElement.clientWidth, box.right);
+    let top = Math.max(0, box.top), bottom = Math.min(document.documentElement.clientHeight, box.bottom);
+    for (let parent = clipParent(field); parent; parent = clipParent(parent)) {
+      const { overflowX, overflowY } = getComputedStyle(parent);
+      if (overflowX === 'visible' && overflowY === 'visible') continue;
+      const rect = parent.getBoundingClientRect();
+      if (overflowX !== 'visible') {
+        const x = rect.left + parent.clientLeft;
+        left = Math.max(left, x);
+        right = Math.min(right, x + parent.clientWidth);
+      }
+      if (overflowY !== 'visible') {
+        const y = rect.top + parent.clientTop;
+        top = Math.max(top, y);
+        bottom = Math.min(bottom, y + parent.clientHeight);
+      }
+    }
+    return left < right && top < bottom;
+  }
   function resume() {
     const field = editor;
     if (!field || document.activeElement === field) return;
     editor = null;
     if (document.activeElement !== document.body || !field.isConnected || !editable(field)) return;
     if (field.closest('[inert], [hidden], [aria-hidden=true]') || !field.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return;
-    field.focus({ preventScroll: true });
+    if (inView(field)) field.focus({ preventScroll: true });
   }
   // A modal can hand focus back without ever hiding the page. A tab switch instead changes
   // intersection without focusing the frame. Both return paths must respect a newer focus.
