@@ -113,7 +113,7 @@ export function Tasks({ data, sections, view, today, selected, onSelect, folds, 
         <Check />
       </Button>
       <div className="row-text">
-        <span className="row-title">{task.title}</span>
+        <span className="row-title pb-copy">{task.title}</span>
         <Facts task={task} view={view} today={today} listName={listName} />
       </div>
       <Button
@@ -168,7 +168,7 @@ export function Tasks({ data, sections, view, today, selected, onSelect, folds, 
       })}
       <div ref={anchor} className="menu-anchor" style={menu ? { left: menu.x, top: menu.y } : undefined} />
       {menu && current && !menu.picking ? (
-        <Popover triggerRef={anchor} isOpen onOpenChange={open => { if (!open) setMenu(null); }} placement="bottom start" offset={2} className="popover">
+        <Popover triggerRef={anchor} isOpen onOpenChange={open => { if (!open) setMenu(null); }} placement="bottom start" offset={2} className="popover pb-layer">
           <Menu aria-label={`任务：${current.title}`} className="menu" onAction={() => {}}>
             <MenuItem className="menu-item" onAction={() => act.done(current.id, current.done === null)}>
               <Check />{current.done === null ? '标为完成' : '标为未完成'}<kbd className="menu-hint">Ctrl+D</kbd>
@@ -184,7 +184,7 @@ export function Tasks({ data, sections, view, today, selected, onSelect, folds, 
             <Separator className="menu-separator" />
             <SubmenuTrigger>
               <MenuItem className="menu-item"><MoveTo />移到清单<Right className="menu-hint" /></MenuItem>
-              <Popover className="popover" offset={-4}>
+              <Popover className="popover pb-layer" offset={-4}>
                 <ListMenu lists={data.lists} current={current.list} onPick={id => { act.move(current.id, id); setMenu(null); }} />
               </Popover>
             </SubmenuTrigger>

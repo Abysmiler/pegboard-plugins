@@ -4,19 +4,15 @@
   --hair: color-mix(in srgb, var(--pb-ink) 12%, var(--pb-surface));
   --muted: #63656b;
   --field-edge: #85868b;
-  --focus: #1d60c8;
   --selection-text: #174f9e;
   --selection: #e4edf9;
   --important: #ac680e;
   --side-highlight: color-mix(in srgb, var(--pb-blue) 10%, var(--pb-bg));
-  --gutter: 32px;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --paper: #1c1c1e; --muted: #b0b2b8; --field-edge: #909299; --focus: #84b6ff; --selection-text: #a8cbff; --selection: #243a55; --important: #efb657; }
+  :root { --paper: #1c1c1e; --muted: #b0b2b8; --field-edge: #909299; --selection-text: #a8cbff; --selection: #243a55; --important: #efb657; }
 }
 @media (prefers-contrast: more) { :root { --hair: var(--pb-ink3); --muted: var(--pb-ink2); } }
-@media (max-width: 800px) { :root { --gutter: 24px; } }
-@media (max-width: 600px) { :root { --gutter: 16px; } }
 #root { height: 100%; }
 body { background: var(--paper); color: var(--pb-ink); line-height: 1.55; }
 h1, h2, p { margin: 0; }
@@ -32,10 +28,6 @@ input, textarea { caret-color: var(--focus); }
 .new-task { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 12px; min-height: 32px; border-radius: 8px; background: var(--pb-pri); color: var(--pb-pri-ink); white-space: nowrap; font-weight: 550; font-size: 13px; }
 .new-task:not(:disabled):hover { background: color-mix(in srgb, var(--pb-pri) 86%, var(--paper)); }
 .new-task:not(:disabled):active { transform: scale(.97); }
-@keyframes unfold { from { transform: translateY(-4px); opacity: 0; } }
-@media (prefers-reduced-motion: no-preference) {
-  .popover[data-entering], .add:not([hidden]), .search, .detail, .drawer-open .side { animation: unfold var(--pb-dur-quick) var(--pb-ease-quick); }
-}
 @media (prefers-reduced-motion: reduce) { .new-task:not(:disabled):active { transform: none; } }
 
 .app { display: flex; position: relative; height: 100%; user-select: none; overflow: clip; }
@@ -86,7 +78,8 @@ kbd { color: var(--muted); font: inherit; font-size: 12px; white-space: nowrap; 
 .icon-button.drawer-button { display: none; }
 .banner { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 8px 12px; border-radius: 8px; background: var(--pb-bg); color: var(--pb-ink2); font-size: 13px; }
 .banner p { flex: 1; }
-.scroll { min-height: 0; flex: 1; overflow: auto; margin: 0 -16px; padding: 0 16px 32px; container-type: inline-size; }
+/* 在外侧留出 12px 滚动槽，保留 16px 行内距；窄窗不越过页面右沿。 */
+.scroll { flex: 1; margin: 0 max(-28px, -1 * var(--gutter)) 0 -16px; padding: 0 16px 32px; container-type: inline-size; }
 .add { display: flex; min-height: 44px; align-items: center; gap: 8px; margin: 4px 0 8px; padding: 0 12px; color: var(--muted); }
 .add input { font-size: 15px; }
 .tag { display: inline-flex; height: 26px; align-items: center; gap: 4px; padding-inline: 8px; border-radius: 8px; background: var(--pb-tile); color: var(--muted); font-size: 12px; white-space: nowrap; }
@@ -102,7 +95,7 @@ kbd { color: var(--muted); font: inherit; font-size: 12px; white-space: nowrap; 
 .row[data-hovered] { background: var(--pb-hover); }
 .row[data-selected] { background: var(--selection); }
 .row-text { display: flex; min-width: 0; flex: 1; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
-.row-title { flex: 1 1 auto; min-width: 0; color: var(--pb-ink2); font-size: 15px; line-height: 22px; overflow-wrap: anywhere; }
+.row-title { flex: 1 1 auto; color: var(--pb-ink2); font-size: 15px; line-height: 22px; }
 .row.done .row-title { color: var(--muted); text-decoration: line-through; }
 .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; color: var(--muted); font-size: 13px; line-height: 20px; }
 .fact, .fact-day { display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
@@ -159,7 +152,7 @@ kbd { color: var(--muted); font: inherit; font-size: 12px; white-space: nowrap; 
 /* ---------- 右边的详情 ---------- */
 .detail { display: flex; width: 372px; flex: none; flex-direction: column; overflow: hidden; margin: 0; border-left: 1px solid var(--hair); background: var(--paper); }
 .detail-top { display: flex; min-height: 44px; flex: none; justify-content: flex-end; padding: 8px 12px 0; }
-.detail-body { min-height: 0; flex: 1; overflow: auto; padding: 0 20px 20px; }
+.detail-body { flex: 1; padding: 0 20px 20px; }
 .detail-title { display: flex; align-items: flex-start; gap: 12px; padding: 2px 0 12px; }
 .detail-title .star { margin: -2px -4px 0 0; }
 .title-input, .step-input { display: flex; min-width: 0; flex: 1; }

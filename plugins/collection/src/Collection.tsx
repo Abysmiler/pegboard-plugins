@@ -66,20 +66,20 @@ export function Collection({ store }: { store: CollectionStore }) {
   return <><Tabs className="library" selectedKey={kind} onSelectionChange={k=>{if(k!==kind && !(saving && mode==='add')){reset();setNotice(null);setKind(k as Kind);scroller.current?.scrollTo(0,0)}}}>
     <header className="tools" data-search={mode==='search'}><h1 className="sr">收藏</h1>
       <TabList className="kinds" aria-label="收藏类别">{kinds.map(k=><Tab key={k} id={k} className="kind">{categories[k].label}</Tab>)}</TabList>
-      <div className="actions">{mode==='search'?<><input className="query" ref={searchField} aria-label={'搜索'+c.label} placeholder={'搜索'+c.label} value={query} onChange={e=>{setQuery(e.target.value);scroller.current?.scrollTo(0,0)}} onKeyDown={e=>{if(e.key==='Escape'&&!e.nativeEvent.isComposing)cancel()}}/><Button className="quiet" onPress={cancel}>取消</Button></>:<>
+      <div className="actions">{mode==='search'?<><input data-pb-edit className="query" ref={searchField} aria-label={'搜索'+c.label} placeholder={'搜索'+c.label} value={query} onChange={e=>{setQuery(e.target.value);scroller.current?.scrollTo(0,0)}} onKeyDown={e=>{if(e.key==='Escape'&&!e.nativeEvent.isComposing)cancel()}}/><Button className="quiet" onPress={cancel}>取消</Button></>:<>
         <Button id="find" className="icon" aria-label="搜索当前分类" isDisabled={saving} onPress={showSearch}><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></Button>
         <Button id="add" ref={addButton} className="action" aria-haspopup="dialog" aria-expanded={mode==='add'} aria-controls={mode==='add'?'quick-add':undefined}
           isDisabled={saving} onPress={mode==='add'?dismissAdd:addMode}><span aria-hidden="true">＋</span> 收录</Button></>}</div>
     </header>
     {error&&!target&&mode!=='add'&&<div className="write-error" role="alert">未保存：{error}</div>}
-    <div className="scroll" ref={scroller}><TabPanel id={kind} className="page" aria-busy={saving}>
+    <div className="scroll pb-scroll" ref={scroller}><TabPanel id={kind} className="page" aria-busy={saving}>
       {list.map(group => {
         const byYear = group.key.startsWith('y:');
         return <section className="group" data-year={byYear} key={group.key} aria-label={group.title}>
           <header><h2>{group.title}</h2><span className="count">{byYear && c.states[statuses.indexOf('done')] + ' '}{group.items.length} {c.unit}</span></header>
           <ul>{group.items.map(e => <li key={e.id}>
             <button type="button" className="item" data-entry={e.id} data-status={e.status} aria-haspopup="menu" aria-expanded={target?.entry.id===e.id} onClick={ev=>{setError('');setTarget({entry:e,anchor:ev.currentTarget})}}>
-              <span className="name">{e.title}</span><span className={byYear ? 'sr' : 'state'}>{c.states[statuses.indexOf(e.status)]}</span>
+              <span className="name pb-copy">{e.title}</span><span className={byYear ? 'sr' : 'state'}>{c.states[statuses.indexOf(e.status)]}</span>
             </button>
           </li>)}</ul>
         </section>;

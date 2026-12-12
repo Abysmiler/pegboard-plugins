@@ -28,7 +28,7 @@ export function Confirm({ title, children, action, onConfirm, onCancel }: {
   title: string; children: ReactNode; action: string; onConfirm: () => void; onCancel: () => void;
 }) {
   return (
-    <ModalOverlay isOpen isDismissable onOpenChange={open => { if (!open) onCancel(); }} className="scrim">
+    <ModalOverlay isOpen isDismissable onOpenChange={open => { if (!open) onCancel(); }} className="scrim pb-layer">
       <Modal className="modal">
         <Dialog role="alertdialog" className="dialog">
           <Heading slot="title" className="dialog-title">{title}</Heading>
@@ -55,7 +55,7 @@ export function DayPicker({ triggerRef, value, today, onPick, onClose, placement
   ];
   const pick = (day: Day) => { onPick(day); onClose(); };
   return (
-    <Popover triggerRef={triggerRef} isOpen onOpenChange={open => { if (!open) onClose(); }} placement={placement} offset={6} className="popover">
+    <Popover triggerRef={triggerRef} isOpen onOpenChange={open => { if (!open) onClose(); }} placement={placement} offset={6} className="popover pb-layer">
       <Dialog aria-label="选择日期" className="day-picker">
         <div className="quick">
           {quick.map(([label, day, icon]) => (

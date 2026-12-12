@@ -183,15 +183,22 @@ function percent(value) {
 // Only pages that opt in track an editor. No parent access, data copy or connection required.
 // A hidden frame keeps its viewport dimensions and visibilityState, but stops intersecting the screen.
 if (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-pb-resume') && window.parent !== window) {
+  /** @type {HTMLInputElement | HTMLTextAreaElement | null} */
   let editor = null;
-  function remember(target) {
-    editor = target instanceof HTMLElement && target.matches('textarea[data-pb-edit], input[data-pb-edit]:is([type=text], [type=search], :not([type]))')
-      ? target : null;
+  /** @param {EventTarget | null} target @returns {target is HTMLInputElement | HTMLTextAreaElement} */
+  function editable(target) {
+    return (target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && ['text', 'search'].includes(target.type)))
+      && target.hasAttribute('data-pb-edit') && !target.matches(':disabled, [readonly]');
   }
-  document.addEventListener('focusin', e => remember(e.target), true);
-  // Blank paper and non-focusable controls can blur a field without a subsequent focusin.
+  document.addEventListener('focusin', ({ target }) => { editor = editable(target) ? target : null; }, true);
+  // A press on blank paper can blur a field without a subsequent focusin. A deliberate blur stays in
+  // this document; switching tabs instead blurs the frame just after its focused field.
   document.addEventListener('pointerdown', e => { if (e.target !== editor) editor = null; }, true);
-  document.addEventListener('keydown', e => { if (e.key === 'Tab') editor = null; }, true);
+  document.addEventListener('focusout', ({ target }) => {
+    if (target === editor) requestAnimationFrame(() => {
+      if (editor === target && document.hasFocus() && document.activeElement !== editor) editor = null;
+    });
+  }, true);
   let hidden = false;
   new IntersectionObserver(entries => {
     for (const entry of entries) {
@@ -201,7 +208,7 @@ if (typeof document !== 'undefined' && document.documentElement.hasAttribute('da
       const field = editor;
       editor = null;
       if (document.activeElement !== document.body && document.activeElement !== field) continue;
-      if (!field.isConnected || field.matches(':disabled, [readonly]') || field.closest('[inert], [hidden], [aria-hidden=true]')) continue;
+      if (!field.isConnected || !editable(field) || field.closest('[inert], [hidden], [aria-hidden=true]')) continue;
       if (!field.getClientRects().length || getComputedStyle(field).visibility !== 'visible') continue;
       field.focus({ preventScroll: true });
     }

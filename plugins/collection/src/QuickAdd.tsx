@@ -31,7 +31,7 @@ export function QuickAdd({ trigger, kind, draft, setDraft, saving, error, dismis
   }, [trigger, saving, dismiss]);
   const c = categories[kind];
   return <Popover isOpen isNonModal={!saving} ref={panel} triggerRef={trigger} placement="bottom end" offset={12} containerPadding={8}
-    className="quick-pop" isKeyboardDismissDisabled restoreFocus={() => null}
+    className="quick-pop pb-layer" isKeyboardDismissDisabled restoreFocus={() => null}
     shouldCloseOnInteractOutside={el => !trigger.current?.contains(el)} onOpenChange={open => { if (!open && !saving) dismiss(); }}>
     {({ isEntering }) => <div id="quick-add" role="dialog" aria-label={'收录' + c.label} aria-busy={saving} onKeyDown={e => {
       if (e.key === 'Escape' && !e.nativeEvent.isComposing && e.keyCode !== 229 && !saving) { e.preventDefault(); cancel(); }
@@ -39,7 +39,7 @@ export function QuickAdd({ trigger, kind, draft, setDraft, saving, error, dismis
       <div className="quick-entry">
         <svg className="quick-art" aria-hidden="true" focusable="false" viewBox="0 0 34 42" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round">{categoryArt[kind]}</svg>
         <div><label className="quick-label" htmlFor="quick-title">{c.field}</label>
-          <input id="quick-title" className="quick-title" ref={isEntering ? focusTitle : undefined} autoComplete="off" placeholder={'输入' + c.field} maxLength={160}
+          <input data-pb-edit id="quick-title" className="quick-title" ref={isEntering ? focusTitle : undefined} autoComplete="off" placeholder={'输入' + c.field} maxLength={160}
             value={draft.name} readOnly={saving} onChange={e => setDraft({ ...draft, name: e.target.value })}
             onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); collect(); } }}/>
         </div>

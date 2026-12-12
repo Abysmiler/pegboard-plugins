@@ -210,7 +210,7 @@ export function App() {
               }}>
                 <SearchField aria-label="搜索任务" value={query} onChange={q => { setQuery(q); setSelected(null); }} className="search">
                   <Search size={16} />
-                  <Input ref={searchInput} placeholder="搜索任务" />
+                  <Input data-pb-edit ref={searchInput} placeholder="搜索任务" />
                   {query ? <Button className="search-clear" aria-label="清除搜索"><Clear size={16} /></Button> : <kbd>Ctrl+F</kbd>}
                 </SearchField>
                 <Button className="end-find" onPress={closeInput}>取消</Button>
@@ -232,7 +232,7 @@ export function App() {
             {list && !finding ? (
               <MenuTrigger>
                 <Button className="icon-button" aria-label={`更多选项：${list.name}`}><More /></Button>
-                <Popover className="popover" placement="bottom end">
+                <Popover className="popover pb-layer" placement="bottom end">
                   <Menu aria-label={`更多选项：${list.name}`} className="menu">
                     {list.id !== M.INBOX ? <MenuItem className="menu-item" onAction={() => setRenaming(true)}><Edit />重命名清单</MenuItem> : null}
                     <MenuItem className="menu-item" onAction={deleteDone} isDisabled={!data.tasks.some(t => t.list === list.id && t.done !== null)}><Delete />删除已完成的任务…</MenuItem>
@@ -247,7 +247,7 @@ export function App() {
           {status.offline ? <Banner>不在 Pegboard 里：改动只留在这个页面，关掉就没了。</Banner> : null}
           {usage >= 0.8 ? <Banner>数据已经用了 {Math.round(usage * 100)}%（上限 1 MiB）。可以在清单的“更多选项”里删除已完成的任务。</Banner> : null}
 
-          <div className="scroll" onClickCapture={e => {
+          <div className="scroll pb-scroll" onClickCapture={e => {
             // Collapsing on blur would move the clicked task between pointerdown and pointerup.
             if (mode !== 'add' || addInput.current?.value.trim()) return;
             if (e.target instanceof Element && !e.target.closest('.add')) setMode(null);
@@ -256,6 +256,7 @@ export function App() {
               <div className="add" hidden={mode !== 'add'}>
                 <Add size={20} />
                 <input
+                  data-pb-edit
                   ref={addInput}
                   aria-label="添加任务"
                   placeholder="添加任务"

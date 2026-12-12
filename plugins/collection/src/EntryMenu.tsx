@@ -19,7 +19,7 @@ export function EntryMenu({ target, saving, writeError, close, change, remove }:
     change('done', year);
   }
   return <Popover isOpen triggerRef={anchorRef} placement="bottom end" offset={2} containerPadding={6}
-    className="pop" aria-label={`${entry.title}的选项`} onOpenChange={open => { if (!open) close(); }}>
+    className="pop pb-layer" aria-label={`${entry.title}的选项`} onOpenChange={open => { if (!open) close(); }}>
     {pane === 'status' ? <Menu aria-label={`${entry.title}的状态`} className="menu" autoFocus="first" onAction={key => {
       if (saving) return;
       if (key === 'year') setPane('year'); else if (key === 'remove') remove(); else change(key as Status);
@@ -32,7 +32,7 @@ export function EntryMenu({ target, saving, writeError, close, change, remove }:
       <MenuItem id="remove" className="option secondary">移出收藏</MenuItem>
     </Menu> : <Dialog aria-label={entry.kind==='books'?'读完年份':'看完年份'} className="year-pane">
       <div className="year-head"><Button aria-label="返回状态菜单" onPress={()=>setPane('status')}>‹</Button><label htmlFor="year">{entry.kind==='books'?'读完年份':'看完年份'}</label></div>
-      <div className="year-input"><input id="year" ref={input} value={year} inputMode="numeric" maxLength={4} readOnly={saving} aria-invalid={!!error} aria-describedby={error?'year-error':undefined}
+      <div className="year-input"><input data-pb-edit id="year" ref={input} value={year} inputMode="numeric" maxLength={4} readOnly={saving} aria-invalid={!!error} aria-describedby={error?'year-error':undefined}
         onChange={e=>{setYear(e.target.value);setError('')}} onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing&&e.keyCode!==229){e.preventDefault();accept()}}}/><Button className="action" isDisabled={saving} onPress={accept}>确定</Button></div>
       {error && <p id="year-error" className="field-error" role="alert">{error}</p>}
     </Dialog>}

@@ -37,7 +37,7 @@ export function Detail({ task, data, today, act, onClose }: { task: Task; data: 
       <div className="detail-top">
         <Button className="icon-button" aria-label="关闭详情" onPress={onClose}><Close /></Button>
       </div>
-      <div className="detail-body">
+      <div className="detail-body pb-scroll">
         <div className={`detail-title${task.done !== null ? ' done' : ''}`}>
           <Button className="check big" aria-label={task.done !== null ? '标为未完成' : '标为完成'} onPress={() => act.done(task.id, task.done === null)}><Check /></Button>
           <Editable key={task.id} value={task.title} label="任务名" max={MAX_TITLE} className="title-input" onCommit={title => act.rename(task.id, title)} />
@@ -72,7 +72,7 @@ export function Detail({ task, data, today, act, onClose }: { task: Task; data: 
           <div className="field">
             <MenuTrigger>
               <Button className="field-button"><Repeat />{task.repeat ? <span>{REPEATS[task.repeat]}</span> : <span className="placeholder">重复</span>}</Button>
-              <Popover className="popover" placement="bottom end">
+              <Popover className="popover pb-layer" placement="bottom end">
                 <Menu aria-label="重复" className="menu">{repeatItems(task.repeat, r => act.repeat(task.id, r))}</Menu>
               </Popover>
             </MenuTrigger>
@@ -81,7 +81,7 @@ export function Detail({ task, data, today, act, onClose }: { task: Task; data: 
           <div className="field">
             <MenuTrigger>
               <Button className="field-button">{task.list === INBOX ? <Inbox /> : <List />}<span>{list?.name}</span><Right className="field-more" /></Button>
-              <Popover className="popover" placement="bottom end">
+              <Popover className="popover pb-layer" placement="bottom end">
                 <ListMenu lists={data.lists} current={task.list} onPick={id => act.move(task.id, id)} label="清单" />
               </Popover>
             </MenuTrigger>
@@ -109,7 +109,7 @@ function Editable({ value, label, max, className, onCommit }: { value: string; l
   const commit = () => { const clean = text.replace(/\s+/g, ' ').trim(); if (clean && clean !== value) onCommit(clean); else setText(value); };
   return (
     <TextField aria-label={label} value={text} onChange={v => setText(v.replace(/\n/g, ''))} maxLength={max} className={className}>
-      <TextArea
+      <TextArea data-pb-edit
         rows={1}
         onBlur={commit}
         onKeyDown={e => {
@@ -128,7 +128,7 @@ function NewLine({ label, onAdd }: { label: string; onAdd: (text: string) => voi
   const [text, setText] = useState('');
   return (
     <TextField aria-label={label} value={text} onChange={setText} maxLength={MAX_TITLE} className="step-input new">
-      <TextArea
+      <TextArea data-pb-edit
         rows={1}
         placeholder={label}
         onKeyDown={e => {
@@ -146,7 +146,7 @@ function Note({ value, onChange }: { value: string; onChange: (v: string) => voi
   const [text, setText] = useState(value);
   return (
     <TextField aria-label="备注" value={text} onChange={v => { setText(v); onChange(v); }} maxLength={MAX_NOTE} className="note">
-      <TextArea placeholder="添加备注" ref={autoSize} onInput={e => fit(e.currentTarget)} />
+      <TextArea data-pb-edit placeholder="添加备注" ref={autoSize} onInput={e => fit(e.currentTarget)} />
     </TextField>
   );
 }
