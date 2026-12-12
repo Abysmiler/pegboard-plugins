@@ -211,6 +211,21 @@ kbd { color: var(--muted); font: inherit; font-size: 12px; white-space: nowrap; 
 .app :is(.search,.add):has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: -1px; border-color: var(--focus); }
 .app .step-input textarea:focus-visible, .app .title-input textarea:focus-visible { outline-offset: 2px; }
 
+/* 1920 → 2560：列表和详情共用的区域从 [320, 1640] 伸展到 [400, 2096]。
+   两端的留白不随详情开关变化，右侧留白包含 .main 原有的 32px 内距。 */
+@media (min-width: 1200px) {
+  .app {
+    --extra: calc(100vw - 1200px);
+    padding-inline-end: min(var(--extra) * .4, 28.75vw - 304px);
+  }
+  .main {
+    margin-inline-start: max(0px, 12.5vw - 152px);
+    max-width: calc(852px + var(--extra));
+  }
+  .detail { width: clamp(372px, 7.5vw + 240px, 432px); margin-inline-end: var(--gutter); }
+  .row-title { flex-grow: 0; max-width: 760px; }
+}
+
 /* 紧凑布局 */
 @container (max-width: 470px) {
   .row-text:has(.fact + .fact) { flex-direction: column; align-items: flex-start; gap: 2px; }

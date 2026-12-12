@@ -31,6 +31,10 @@ try {
   const close = button('关闭详情');
 
   await addButton.waitFor();
+  await page.setViewportSize({ width: 2560, height: 1392 });
+  const message = await page.locator('.empty p').boundingBox();
+  assert.ok(Math.abs(message.x + message.width / 2 - 1248) < 1);
+  await page.setViewportSize({ width: 1280, height: 800 });
   assert.ok(!await add.isVisible() && !await search.isVisible());
   await addButton.click();
   await focused(add);
@@ -92,32 +96,39 @@ try {
   await view('已完成');
   assert.equal(await addButton.count(), 0);
   await view('今天');
-  // Extra space belongs after the list and details, not before the sidebar or heading.
-  async function checkLayout(width, open) {
-    const layout = await page.evaluate(() => {
+  // The header and detail panel share the same outer edges on wide screens.
+  async function layout() {
+    return page.evaluate(() => {
       const rect = selector => document.querySelector(selector).getBoundingClientRect();
-      const side = rect('.side'), head = rect('.head'), main = rect('.main');
+      const side = rect('.side'), head = rect('.head'), list = rect('.rows'), task = rect('.row');
       const detail = document.querySelector('.detail')?.getBoundingClientRect();
-      return { left: side.left, gap: head.left - side.right, listGap: rect('.rows').left - side.right,
-        line: head.width, end: main.right, detail: detail?.left };
+      const title = rect('.row-title'), facts = rect('.facts');
+      return { side: [side.x, side.width], starts: [head.x, list.x, rect('.check').x, title.x],
+        width: head.width, listWidth: list.width, rowWidth: task.width, end: head.right,
+        detail: detail && [detail.x, detail.width], factsGap: facts.x - title.right };
     });
-    assert.equal(layout.left, 0, `sidebar at ${width}`);
-    assert.ok(layout.gap >= 32 && layout.gap <= 48, `heading gap at ${width}: ${layout.gap}`);
-    assert.equal(layout.listGap, layout.gap);
-    assert.ok(layout.line <= 788, `reading width at ${width}`);
-    if (!open) assert.equal(layout.detail, undefined);
-    else if (width >= 1200) assert.equal(layout.detail, layout.end);
-    else assert.ok(layout.detail < layout.end);
-    return layout.gap;
   }
-  for (const width of [2560, 1920, 1200, 1199, 960]) {
+  for (const [width, x, span, pane] of [[2560, 400, 1696, 432], [2240, 360, 1508, 408],
+    [1920, 320, 1320, 384], [1200, 232, 788, 372], [1199, 232, 788, 372], [960, 232, 696, 372]]) {
     await page.setViewportSize({ width, height: 800 });
-    const gap = await checkLayout(width, false);
+    const closed = await layout();
+    assert.deepEqual(closed.side, [0, 200]);
+    assert.deepEqual(closed.starts.slice(0, 2), [x, x]);
+    assert.equal(closed.width, span);
     await row.getByText('归还图书').click();
     await close.waitFor();
-    assert.equal(await checkLayout(width, true), gap);
+    const open = await layout();
+    assert.deepEqual(open.starts, closed.starts);
+    for (const state of [closed, open]) {
+      assert.equal(state.listWidth, state.width);
+      assert.ok(state.rowWidth >= state.width);
+      if (width >= 1920) assert.ok(state.factsGap >= 8 && state.factsGap <= 24);
+    }
+    if (width >= 1920) assert.deepEqual(open.detail, [closed.end - pane, pane]);
+    if (width >= 1200) assert.equal(open.detail[0] - open.end, 32);
+    else assert.deepEqual(open.detail, [width - pane, pane]);
     await close.click();
-    assert.equal(await checkLayout(width, false), gap);
+    assert.deepEqual(await layout(), closed);
   }
   await page.setViewportSize({ width: 380, height: 420 });
   const drawer = button('列表');
@@ -141,8 +152,13 @@ try {
   await add.press('Enter');
   await add.press('Escape');
   await focused(addButton);
+  await page.setViewportSize({ width: 1920, height: 1032 });
+  const long = page.getByText('长标题'.repeat(80));
+  const box = await long.boundingBox();
+  assert.ok(box.width <= 760 && box.height > 22);
+  assert.ok(await long.evaluate(n => n.scrollWidth <= n.clientWidth && n.scrollHeight <= n.clientHeight));
   await page.setViewportSize({ width: 380, height: 420 });
-  await page.getByText('长标题'.repeat(80)).waitFor();
+  await long.waitFor();
   assert.ok(await page.locator('.scroll').evaluate(n => n.scrollWidth <= n.clientWidth));
-  console.log('PASS todo: row states, first click after adding, shortcuts, drafts, IME, add hints, drawer and wrapping');
+  console.log('PASS todo: row states, first click after adding, shortcuts, drafts, IME, add hints, drawer, wide layout and wrapping');
 } finally { await browser.close(); }
