@@ -199,18 +199,22 @@ if (typeof document !== 'undefined' && document.documentElement.hasAttribute('da
       if (editor === target && document.hasFocus() && document.activeElement !== editor) editor = null;
     });
   }, true);
+  function resume() {
+    const field = editor;
+    if (!field || document.activeElement === field) return;
+    editor = null;
+    if (document.activeElement !== document.body || !field.isConnected || !editable(field)) return;
+    if (field.closest('[inert], [hidden], [aria-hidden=true]') || !field.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return;
+    field.focus({ preventScroll: true });
+  }
+  // A modal can hand focus back without ever hiding the page. A tab switch instead changes
+  // intersection without focusing the frame. Both return paths must respect a newer focus.
+  window.addEventListener('focus', resume);
   let hidden = false;
   new IntersectionObserver(entries => {
     for (const entry of entries) {
-      const returning = hidden && entry.isIntersecting;
+      if (hidden && entry.isIntersecting) resume();
       hidden = !entry.isIntersecting;
-      if (!returning || !editor) continue;
-      const field = editor;
-      editor = null;
-      if (document.activeElement !== document.body && document.activeElement !== field) continue;
-      if (!field.isConnected || !editable(field) || field.closest('[inert], [hidden], [aria-hidden=true]')) continue;
-      if (!field.getClientRects().length || getComputedStyle(field).visibility !== 'visible') continue;
-      field.focus({ preventScroll: true });
     }
   }).observe(document.documentElement);
 }
