@@ -1,8 +1,9 @@
 /* 插件自己的样式。颜色、阴影和圆角用 pegboard.css 里的 --pb- 变量，浅色和深色就跟着 Pegboard 变。 */
 main {
-  max-width: 720px;
+  box-sizing: border-box;
+  max-width: 72rem;
   margin: 0 auto;
-  padding: 40px 32px;
+  padding: var(--gutter);
 }
 h1 {
   margin: 0;
@@ -12,6 +13,7 @@ h1 {
 }
 .sub {
   margin: 6px 0 24px;
+  max-inline-size: 42em;
   color: var(--pb-sub);
 }
 textarea {
@@ -27,7 +29,8 @@ textarea {
   font: inherit;
   resize: vertical;
 }
-.row {
+header, .row {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -49,7 +52,14 @@ button:disabled {
   color: var(--pb-faint);
   cursor: default;
 }
-:focus-visible {
-  outline: 2px solid var(--pb-blue);
-  outline-offset: 2px;
+button:not(:disabled):active { background: var(--pb-press); }
+#help {
+  box-sizing: border-box;
+  width: min(24rem, 100% - 2 * var(--gutter));
+  border: 0;
+  border-radius: var(--pb-radius-card);
+  padding: 16px;
+  background: var(--pb-surface);
+  color: var(--pb-ink2);
+  box-shadow: var(--pb-float);
 }

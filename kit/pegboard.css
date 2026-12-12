@@ -1,5 +1,5 @@
 /*
- * pegboard.css：让插件页面看起来像 Pegboard 的一部分。只定义变量和最基本的页面样式，不管组件长什么样。变量名都以 --pb-
+ * pegboard.css：让插件页面看起来像 Pegboard 的一部分。定义变量、基础样式和可选的布局与浮层样式。变量名都以 --pb-
  * 开头，插件自己的变量换个前缀，免得以后冲突。浅色和深色跟着 prefers-color-scheme 变（Pegboard 0.0.9 起，这个媒体查询
  * 和 Pegboard 的主题一致）。
  *
@@ -104,3 +104,26 @@ body {
   background: var(--pb-scroll) padding-box;
 }
 ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { border-width: 2px; background-color: var(--pb-scroll-hover); }
+
+/* 可选页面层。按插件实际可用的宽度留边；侧栏、行宽和文字上限由各页决定。 */
+:where(.pb-page) { --gutter: 32px; --focus: #1d60c8; }
+@media (max-width: 800px) { :where(.pb-page) { --gutter: 24px; } }
+@media (max-width: 600px) { :where(.pb-page) { --gutter: 16px; } }
+@media (prefers-color-scheme: dark) { :where(.pb-page) { --focus: #84b6ff; } }
+:where(.pb-page :focus-visible, .pb-page [data-focus-visible]) { outline: 2px solid var(--focus, var(--pb-blue)); outline-offset: 2px; }
+:where(.pb-scroll) {
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+:where(.pb-copy) { min-inline-size: 0; overflow-wrap: anywhere; }
+
+/* 只给真正的浮层根节点使用；页面、分类、行和编辑框不做入场。 */
+@keyframes pb-appear { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  :where(.pb-layer[data-entering]:not([data-exiting]), .pb-layer:popover-open) {
+    animation: pb-appear 120ms var(--pb-ease-quick, ease-out);
+  }
+}

@@ -179,3 +179,31 @@ function percent(value) {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100) throw new RangeError('进度要在 0～100 之间。');
   return value;
 }
+
+// Only pages that opt in track an editor. No parent access, data copy or connection required.
+// A hidden frame keeps its viewport dimensions and visibilityState, but stops intersecting the screen.
+if (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-pb-resume') && window.parent !== window) {
+  let editor = null;
+  function remember(target) {
+    editor = target instanceof HTMLElement && target.matches('textarea[data-pb-edit], input[data-pb-edit]:is([type=text], [type=search], :not([type]))')
+      ? target : null;
+  }
+  document.addEventListener('focusin', e => remember(e.target), true);
+  // Blank paper and non-focusable controls can blur a field without a subsequent focusin.
+  document.addEventListener('pointerdown', e => { if (e.target !== editor) editor = null; }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Tab') editor = null; }, true);
+  let hidden = false;
+  new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const returning = hidden && entry.isIntersecting;
+      hidden = !entry.isIntersecting;
+      if (!returning || !editor) continue;
+      const field = editor;
+      editor = null;
+      if (document.activeElement !== document.body && document.activeElement !== field) continue;
+      if (!field.isConnected || field.matches(':disabled, [readonly]') || field.closest('[inert], [hidden], [aria-hidden=true]')) continue;
+      if (!field.getClientRects().length || getComputedStyle(field).visibility !== 'visible') continue;
+      field.focus({ preventScroll: true });
+    }
+  }).observe(document.documentElement);
+}
