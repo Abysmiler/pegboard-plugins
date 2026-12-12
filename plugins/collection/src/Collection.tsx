@@ -8,13 +8,6 @@ import type { Target } from './EntryMenu.tsx';
 import type { CollectionStore } from './storage.ts';
 
 const kinds = Object.keys(categories) as Kind[];
-function focusEntry(id: string, reveal = false) {
-  requestAnimationFrame(() => {
-    const b = document.querySelector<HTMLButtonElement>(`[data-entry="${CSS.escape(id)}"]`);
-    if (b) { b.focus({ preventScroll: true }); if (reveal) b.scrollIntoView({ block: 'nearest' }); }
-    else document.querySelector<HTMLElement>('.query, #add')?.focus({ preventScroll: true });
-  });
-}
 const failure = (e: unknown) => e instanceof Error ? e.message : '写入失败，请重试。';
 
 export function Collection({ store }: { store: CollectionStore }) {
@@ -24,6 +17,18 @@ export function Collection({ store }: { store: CollectionStore }) {
   const [notice,setNotice]=useState<{text:string; undo:boolean; id:string}|null>(null);
   const addButton=useRef<HTMLButtonElement>(null), searchField=useRef<HTMLInputElement>(null), scroller=useRef<HTMLDivElement>(null);
   const c=categories[kind], list=groups(store.value,kind,query);
+  // The write receipt can arrive immediately before a frame. Wait for React to commit the
+  // new groups, otherwise the button we focus may still be the one about to disappear.
+  const pendingFocus = useRef<{ id: string; reveal: boolean } | null>(null);
+  function focusEntry(id: string, reveal = false) { pendingFocus.current = { id, reveal }; }
+  useEffect(() => {
+    if (saving || !pendingFocus.current) return;
+    const { id, reveal } = pendingFocus.current;
+    pendingFocus.current = null;
+    const button = document.querySelector<HTMLButtonElement>(`[data-entry="${CSS.escape(id)}"]`);
+    (button ?? searchField.current ?? addButton.current)?.focus({ preventScroll: true });
+    if (reveal) button?.scrollIntoView({ block: 'nearest' });
+  });
   useEffect(()=>{if(mode==='search')searchField.current?.focus()},[mode]);
   const showSearch = useCallback(() => { setTarget(null); setError(''); setMode('search'); searchField.current?.select(); }, []);
   const dismissAdd = useCallback(() => { setMode(m => m === 'add' ? 'browse' : m); setError(''); }, []);
