@@ -70,10 +70,10 @@ export function Collection({ store }: { store: CollectionStore }) {
     <div className="scroll" ref={scroller}><TabPanel id={kind} className="page" aria-busy={saving}>
       {list.map(group => {
         const byYear = group.key.startsWith('y:');
-        return <section className="group" key={group.key} aria-label={group.title}>
+        return <section className="group" data-year={byYear} key={group.key} aria-label={group.title}>
           <header><h2>{group.title}</h2><span className="count">{byYear && c.states[statuses.indexOf('done')] + ' '}{group.items.length} {c.unit}</span></header>
           <ul>{group.items.map(e => <li key={e.id}>
-            <button type="button" className="item" data-entry={e.id} aria-haspopup="menu" aria-expanded={target?.entry.id===e.id} onClick={ev=>{setError('');setTarget({entry:e,anchor:ev.currentTarget})}}>
+            <button type="button" className="item" data-entry={e.id} data-status={e.status} aria-haspopup="menu" aria-expanded={target?.entry.id===e.id} onClick={ev=>{setError('');setTarget({entry:e,anchor:ev.currentTarget})}}>
               <span className="name">{e.title}</span><span className={byYear ? 'sr' : 'state'}>{c.states[statuses.indexOf(e.status)]}</span>
             </button>
           </li>)}</ul>
