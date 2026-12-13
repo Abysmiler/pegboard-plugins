@@ -147,8 +147,8 @@ export function App() {
   };
 
   // Ctrl+N 添加任务, Ctrl+F 搜索, Ctrl+D 完成或取消, Delete 删除, Esc 关闭详情. Pegboard keeps its own keys.
-  const keys = useRef({ task, act });
-  keys.current = { task, act };
+  const keys = useRef({ task, data, act });
+  keys.current = { task, data, act };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.isComposing || e.keyCode === 229 || document.querySelector('[role="menu"], [role="dialog"], [role="alertdialog"]')) return;
@@ -163,10 +163,13 @@ export function App() {
         return;
       }
       if (typing()) return;
-      const { task: t, act: a } = keys.current;
+      const { task: detail, data, act: a } = keys.current;
+      // A context menu may return focus to another row without selecting it.
+      const row = document.activeElement?.closest<HTMLElement>('.row[data-key]');
+      const t = row ? M.find(data, row.dataset.key!) : detail;
       if (e.ctrlKey && !e.altKey && !e.shiftKey && k === 'd' && t) { e.preventDefault(); a.done(t.id, t.done === null); }
       else if (e.key === 'Delete' && t) { e.preventDefault(); a.remove(t.id); }
-      else if (e.key === 'Escape' && t) setSelected(null);
+      else if (e.key === 'Escape' && detail) setSelected(null);
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);

@@ -1,7 +1,7 @@
 // The right column: one task in full. The title and the note are edited in place and saved as they change; steps,
 // day, repeat and list sit in between. Closing it (Esc, ×) does not change anything.
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button, Menu, MenuTrigger, TextArea, TextField } from 'react-aria-components';
 import { REPEATS, dayLabel, weekday } from './dates.ts';
 import type { Day, Repeat as RepeatKind } from './dates.ts';
@@ -48,7 +48,7 @@ export function Detail({ task, data, today, act, onClose }: { task: Task; data: 
 
         <ul className="steps" aria-label="步骤">
           {task.steps.map(s => (
-            <li key={s.id} className={`step${s.done ? ' done' : ''}`}>
+            <li key={JSON.stringify([task.id, s.id])} className={`step${s.done ? ' done' : ''}`}>
               <Button className="check small" aria-label={s.done ? `标为未完成：${s.title}` : `标为完成：${s.title}`} onPress={() => act.step(task.id, s.id, { done: !s.done })}><Check /></Button>
               <Editable value={s.title} label="步骤" max={MAX_TITLE} className="step-input" onCommit={title => act.step(task.id, s.id, { title })} />
               <Button className="icon-button quiet" aria-label={`删除步骤：${s.title}`} onPress={() => act.removeStep(task.id, s.id)}><Close size={16} /></Button>
@@ -101,14 +101,20 @@ export function Detail({ task, data, today, act, onClose }: { task: Task; data: 
 /** A one-line text edited in place: Enter or leaving it saves, Esc puts it back, an empty one is not saved. */
 function Editable({ value, label, max, className, onCommit }: { value: string; label: string; max: number; className: string; onCommit: (v: string) => void }) {
   const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
-  const commit = () => { const clean = text.replace(/\s+/g, ' ').trim(); if (clean && clean !== value) onCommit(clean); else setText(value); };
+  // The menu saves the normalized model, not the display buffer. Keep the same textarea and
+  // selection for Escape; reset the buffer only on an ordinary blur or a change of task/step.
+  const composing = useRef(false);
   return (
     <TextField aria-label={label} value={text} onChange={v => setText(v.replace(/\n/g, ''))} maxLength={max} className={className}>
       <TextArea data-pb-edit
         rows={1}
+        onCompositionStart={() => { composing.current = true; }}
+        onCompositionEnd={() => { composing.current = false; }}
         onBlur={e => {
-          if (!(e.relatedTarget instanceof Element && e.relatedTarget.closest('.task-menu'))) commit();
+          if (composing.current) return;
+          const clean = text.replace(/\s+/g, ' ').trim();
+          if (clean && clean !== value) onCommit(clean);
+          if (!(e.relatedTarget instanceof Element && e.relatedTarget.closest('.task-menu'))) setText(clean || value);
         }}
         onKeyDown={e => {
           if (enter(e)) { e.preventDefault(); (e.target as HTMLTextAreaElement).blur(); }
