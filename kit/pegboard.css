@@ -127,3 +127,31 @@ body {
     animation: pb-appear 120ms var(--pb-ease-quick, ease-out);
   }
 }
+
+/* 紧接挂载点放置。不依赖脚本计时或连接回执；正文、错误任一挂载时立即撤下。 */
+.pb-opening { display: none; }
+:empty + .pb-opening {
+  display: grid;
+  position: fixed;
+  inset: 0;
+  place-items: center;
+  pointer-events: none;
+  color: var(--pb-sub);
+  font: 13px/20px var(--pb-font);
+}
+:empty + .pb-opening::before {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pb-faint);
+  box-shadow: -12px 0 var(--pb-faint), 12px 0 var(--pb-faint);
+}
+/* 只推迟说明文字，不延迟页面或过渡到正文。 */
+@keyframes pb-slow-open { to { visibility: visible; } }
+.pb-opening > span {
+  padding-top: 48px;
+  visibility: hidden;
+  animation: pb-slow-open 0s 250ms forwards;
+}

@@ -172,7 +172,7 @@ export function App() {
     return () => removeEventListener('keydown', onKey);
   }, [drawer, closeDrawer, openInput]);
 
-  if (status.kind === 'connecting') return <div className="center" role="status">正在读取待办…</div>;
+  if (status.kind === 'connecting') return null;
   if (status.kind === 'problem') {
     return <div className="center"><div className="problem" role="alert"><Warning size={22} /><p>{status.text}</p></div></div>;
   }

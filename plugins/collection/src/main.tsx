@@ -7,7 +7,7 @@ import './style.css';
 
 const root = createRoot(document.getElementById('root')!);
 async function load() {
-  root.render(<main className="notice" role="status">正在读取收藏…</main>);
+  root.render(null); // Clear a previous error on retry. The empty mount already has a loading view.
   try {
     const host = await connect();
     if (!host) {
