@@ -145,8 +145,13 @@ body {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--pb-faint);
-  box-shadow: -12px 0 var(--pb-faint), 12px 0 var(--pb-faint);
+  color: var(--pb-sub);
+  background: currentColor;
+  box-shadow: -12px 0 currentColor, 12px 0 currentColor;
+}
+@media (forced-colors: active) {
+  /* 仅保留三点的填充和阴影，颜色仍取自系统。 */
+  :empty + .pb-opening::before { forced-color-adjust: none; color: CanvasText; }
 }
 /* 只推迟说明文字，不延迟页面或过渡到正文。 */
 @keyframes pb-slow-open { to { visibility: visible; } }
