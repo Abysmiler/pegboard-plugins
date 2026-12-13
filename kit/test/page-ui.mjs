@@ -34,7 +34,9 @@ try {
           port1.onmessage = ({ data }) => {
             if (data.type !== 'pegboard:data') return;
             if (data.op === 'write') value = data.value;
-            port1.postMessage({ type: 'pegboard:data-result', request: data.request, ok: true, value });
+            const reply = () => port1.postMessage({ type: 'pegboard:data-result', request: data.request, ok: true, value });
+            if (dir !== 'template' && data.op === 'read') window.respond = reply;
+            else reply();
           };
           frame.contentWindow.postMessage({ type: 'pegboard:connect' }, '*', [port2]);
         };
@@ -42,6 +44,17 @@ try {
       }, dir);
       const f = p.frameLocator('iframe');
       const input = f.locator(field);
+      if (open) {
+        await p.waitForFunction(() => window.respond !== undefined);
+        const pending = f.getByRole('status');
+        await pending.waitFor();
+        assert.equal(await f.getByText(/^正在读取/).count(), 0, 'do not flash a second, tool-specific loading page');
+        await pending.getByText('正在打开…', { exact: true }).waitFor();
+        assert.equal(await f.locator('button:visible, input:visible').count(), 0);
+        await p.evaluate(() => window.respond());
+        await f.locator(open).waitFor();
+        await pending.getByText('正在打开…', { exact: true }).waitFor({ state: 'hidden' });
+      }
       // A parent frame tick does not prove the sandbox was painted. Observe a full visibility cycle
       // from inside the frame so a very fast test cannot collapse the two switches into one paint.
       const page = f.locator('html');
