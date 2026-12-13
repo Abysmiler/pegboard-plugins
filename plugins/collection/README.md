@@ -8,4 +8,4 @@
 
 数据只通过工具包的 `data.read/write` 保存。`version: 1` 的完整快照含 `entries`：每件作品有稳定 `id`、`kind`、`title`、`status`、可空的 `year` 和 `platform`。将来的博客输出可以按 ID 对照同一作品，不需要根据标题或分组猜身份。本版没有同步、账号、令牌、外部资源或网络请求。读不到或无法理解旧数据就停止修改，不用空数据覆盖。卸载不清除收藏。
 
-在仓库根目录运行 `npm run pack -w plugins/collection`，得到 `plugins/collection/out/collection-0.0.1.zip`。这个 ZIP 可按普通插件安装、替换或重装；内置分发不改变其接入约定或权限。
+在仓库根目录运行 `npm run pack -w plugins/collection`，得到 `plugins/collection/out/collection-0.0.2.zip`。这个 ZIP 可按普通插件安装、替换或重装；内置分发不改变其接入约定或权限。
