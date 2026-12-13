@@ -50,11 +50,27 @@ try {
         await pending.waitFor();
         assert.equal(await f.getByText(/^正在读取/).count(), 0, 'do not flash a second, tool-specific loading page');
         const caption = pending.getByText('正在打开…', { exact: true });
-        assert.equal(await caption.evaluate(el => {
-          // Inspect the fast path even if the test runner attached after the delay.
-          for (const animation of el.getAnimations()) animation.currentTime = 0;
-          return getComputedStyle(el).visibility;
-        }), 'hidden', 'fast reads must not flash a caption');
+        assert.deepEqual(await caption.evaluate(el => {
+          // Seek the CSS timeline, not the test runner's wall clock.
+          const [animation] = el.getAnimations();
+          animation.pause();
+          return [0, 249, 250, 251].map(ms => {
+            animation.currentTime = ms;
+            return getComputedStyle(el).visibility;
+          });
+        }), ['hidden', 'hidden', 'visible', 'visible']);
+        for (const forcedColors of ['none', 'active']) {
+          await p.emulateMedia({ forcedColors });
+          const [fill, shadow, forced] = await pending.evaluate(el => {
+            const s = getComputedStyle(el, '::before');
+            return [s.backgroundColor, s.boxShadow, matchMedia('(forced-colors: active)').matches];
+          });
+          assert.equal(forced, forcedColors === 'active');
+          assert.equal(fill, forced ? (narrow ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)')
+            : (narrow ? 'rgb(161, 161, 166)' : 'rgb(115, 115, 115)'));
+          assert.match(shadow, /-12px .* 12px /);
+        }
+        await p.emulateMedia({ forcedColors: 'none' });
         await caption.waitFor();
         assert.equal(await f.locator('button:visible, input:visible').count(), 0);
         await p.evaluate(() => window.respond());
