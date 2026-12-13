@@ -1,5 +1,6 @@
 import { connect } from '@pegboard/kit';
 import '@pegboard/kit/pegboard.css';
+import '../../../shared/context.ts';
 import { createRoot } from 'react-dom/client';
 import { Collection } from './Collection.tsx';
 import { CollectionStore } from './storage.ts';

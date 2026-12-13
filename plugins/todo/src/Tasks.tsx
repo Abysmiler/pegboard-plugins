@@ -16,6 +16,7 @@ import { Check, Delete, Down, Grip, MoveTo, Note, NoDate, Pick, Repeat, Right, S
 import { facts, find, tomorrow } from './model.ts';
 import type { Data, List, Section, Task, View } from './model.ts';
 import { DayPicker, ListMenu } from './parts.tsx';
+import { menuPoint } from '../../../shared/context.ts';
 import { TASK_TYPE } from './Sidebar.tsx';
 
 export type Actions = {
@@ -70,7 +71,7 @@ export function Tasks({ data, sections, view, today, selected, onSelect, folds, 
   act: Actions;
   empty: { icon: ReactNode; text: string };
 }) {
-  const [menu, setMenu] = useState<{ id: string; x: number; y: number; picking?: boolean } | null>(null);
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number; source: HTMLElement; picking?: boolean } | null>(null);
   const anchor = useRef<HTMLDivElement>(null);
   const listName = (id: string) => data.lists.find(l => l.id === id)?.name ?? '';
   const shown = sections.filter(s => !s.fold && s.tasks.length);
@@ -93,12 +94,12 @@ export function Tasks({ data, sections, view, today, selected, onSelect, folds, 
   const { dragAndDropHooks: foldedDrag } = useDragAndDrop({ getItems: dragItems(data) });
 
   const openMenu = (id: string, e: React.MouseEvent) => {
-    e.preventDefault();
-    const row = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    // Shift+F10 and the menu key send no position: open it under the row's title.
-    const keyboard = e.clientX === 0 && e.clientY === 0;
-    setMenu({ id, x: keyboard ? row.left + 48 : e.clientX, y: keyboard ? row.bottom : e.clientY });
-    onSelect(id);
+    const row = e.currentTarget.getBoundingClientRect();
+    const point = menuPoint(e.nativeEvent) ?? { x: row.left + 48, y: row.bottom };
+    const active = document.activeElement;
+    const source = active instanceof HTMLElement && (active.matches('input, textarea') || e.currentTarget.contains(active))
+      ? active : e.currentTarget as HTMLElement;
+    setMenu({ id, source, ...point });
   };
   const row = (task: Task) => (
     <GridListItem
@@ -106,6 +107,11 @@ export function Tasks({ data, sections, view, today, selected, onSelect, folds, 
       id={task.id}
       textValue={task.title}
       className={`row${task.done !== null ? ' done' : ''}`}
+      data-context={menu?.id === task.id || undefined}
+      onMouseDown={e => {
+        // Preserve the editor until the popover takes focus, so Escape can return to it.
+        if (e.button === 2 && document.activeElement?.matches('input, textarea')) e.preventDefault();
+      }}
       onContextMenu={e => openMenu(task.id, e)}
     >
       <Button slot="drag" className="grip" aria-label={`拖动：${task.title}`}><Grip /></Button>
@@ -169,8 +175,8 @@ export function Tasks({ data, sections, view, today, selected, onSelect, folds, 
       })}
       <div ref={anchor} className="menu-anchor" style={menu ? { left: menu.x, top: menu.y } : undefined} />
       {menu && current && !menu.picking ? (
-        <Popover triggerRef={anchor} isOpen onOpenChange={open => { if (!open) setMenu(null); }} placement="bottom start" offset={2} className="popover pb-layer">
-          <Menu aria-label={`任务：${current.title}`} className="menu" onAction={() => {}}>
+        <Popover triggerRef={anchor} restoreFocus={() => menu.source} isOpen onOpenChange={open => { if (!open) setMenu(null); }} placement="bottom start" offset={2} className="popover task-menu pb-layer">
+          <Menu aria-label={`任务：${current.title}`} className="menu" autoFocus="first" onAction={() => setMenu(state => state?.picking ? state : null)}>
             <MenuItem className="menu-item" onAction={() => act.done(current.id, current.done === null)}>
               <Check />{current.done === null ? '标为完成' : '标为未完成'}<kbd className="menu-hint">Ctrl+D</kbd>
             </MenuItem>
@@ -195,7 +201,14 @@ export function Tasks({ data, sections, view, today, selected, onSelect, folds, 
         </Popover>
       ) : null}
       {menu && current && menu.picking ? (
-        <DayPicker triggerRef={anchor} value={current.date} today={today} onPick={day => act.date(current.id, day)} onClose={() => setMenu(null)} />
+        <div onKeyDownCapture={e => {
+          if (e.key === 'Escape' && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+            e.stopPropagation();
+            setMenu({ ...menu, picking: false });
+          }
+        }}>
+          <DayPicker triggerRef={anchor} value={current.date} today={today} onPick={day => act.date(current.id, day)} onClose={() => setMenu(null)} />
+        </div>
       ) : null}
     </>
   );

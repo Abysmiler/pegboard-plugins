@@ -3,6 +3,7 @@ import { Button, Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { add, categories, groups, setStatus, statuses, without } from './model.ts';
 import type { Kind, Library, Status } from './model.ts';
 import { QuickAdd, emptyDraft } from './QuickAdd.tsx';
+import { menuPoint } from '../../../shared/context.ts';
 import { EntryMenu } from './EntryMenu.tsx';
 import type { Target } from './EntryMenu.tsx';
 import type { CollectionStore } from './storage.ts';
@@ -40,6 +41,10 @@ export function Collection({ store }: { store: CollectionStore }) {
     }
     window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key);
   },[saving,showSearch]);
+  function options(next: Target) {
+    setError('');
+    setTarget(next);
+  }
   function reset(){setMode('browse');setDraft(emptyDraft);setQuery('');setTarget(null);setError('')}
   function cancel(){
     if (mode === 'search') { setMode('browse'); setQuery(''); setError(''); requestAnimationFrame(()=>document.getElementById('find')?.focus()); }
@@ -78,7 +83,9 @@ export function Collection({ store }: { store: CollectionStore }) {
         return <section className="group" data-year={byYear} key={group.key} aria-label={group.title}>
           <header><h2>{group.title}</h2><span className="count">{byYear && c.states[statuses.indexOf('done')] + ' '}{group.items.length} {c.unit}</span></header>
           <ul>{group.items.map(e => <li key={e.id}>
-            <button type="button" className="item" data-entry={e.id} data-status={e.status} aria-haspopup="menu" aria-expanded={target?.entry.id===e.id} onClick={ev=>{setError('');setTarget({entry:e,anchor:ev.currentTarget})}}>
+            <button type="button" className="item" data-entry={e.id} data-status={e.status} aria-haspopup="menu" aria-expanded={target?.entry.id===e.id}
+              onClick={ev => options({entry:e, anchor:ev.currentTarget})}
+              onContextMenu={ev => options({entry:e, anchor:ev.currentTarget, point:menuPoint(ev.nativeEvent)})}>
               <span className="name pb-copy">{e.title}</span><span className={byYear ? 'sr' : 'state'}>{c.states[statuses.indexOf(e.status)]}</span>
             </button>
           </li>)}</ul>

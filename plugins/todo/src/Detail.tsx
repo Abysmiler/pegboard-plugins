@@ -111,7 +111,9 @@ function Editable({ value, label, max, className, onCommit }: { value: string; l
     <TextField aria-label={label} value={text} onChange={v => setText(v.replace(/\n/g, ''))} maxLength={max} className={className}>
       <TextArea data-pb-edit
         rows={1}
-        onBlur={commit}
+        onBlur={e => {
+          if (!(e.relatedTarget instanceof Element && e.relatedTarget.closest('.task-menu'))) commit();
+        }}
         onKeyDown={e => {
           if (enter(e)) { e.preventDefault(); (e.target as HTMLTextAreaElement).blur(); }
           if (escapeEdit(e) && text !== value) { e.stopPropagation(); setText(value); }

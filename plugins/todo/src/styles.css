@@ -92,7 +92,7 @@ kbd { color: var(--muted); font: inherit; font-size: 12px; white-space: nowrap; 
 .fold[data-hovered] { background: var(--pb-hover); }
 .fold svg { color: var(--muted); }
 .row { position: relative; display: flex; min-height: 46px; align-items: center; gap: 8px; margin-inline: -16px -8px; padding: 4px 4px 4px 12px; border-radius: 8px; cursor: pointer; }
-.row[data-hovered] { background: var(--pb-hover); }
+.row[data-hovered], .row[data-context] { background: var(--pb-hover); }
 .row[data-selected] { background: var(--selection); }
 .row-text { display: flex; min-width: 0; flex: 1; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
 .row-title { flex: 1 1 auto; color: var(--pb-ink2); font-size: 15px; line-height: 22px; }
@@ -125,6 +125,7 @@ kbd { color: var(--muted); font: inherit; font-size: 12px; white-space: nowrap; 
 
 /* 任务菜单和日期 */
 .menu-anchor { position: fixed; width: 0; height: 0; pointer-events: none; }
+.task-menu { overflow-y: auto; }
 .popover { min-width: 200px; border-radius: 12px; background: var(--paper); box-shadow: var(--pb-float); }
 .menu { padding: 8px; max-width: calc(100vw - 24px); }
 .menu-item { display: flex; width: 100%; min-height: 32px; align-items: center; gap: 12px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--pb-ink2); font-size: 14px; text-align: start; overflow-wrap: anywhere; cursor: default; }
