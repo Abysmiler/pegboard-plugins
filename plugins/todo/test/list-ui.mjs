@@ -231,6 +231,10 @@ try {
   await focused(title);
   await close.click();
   await context();
+  await menu.waitFor();
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await menu.waitFor({state:'detached'});
+  await context();
   await menu.getByText('删除').click();
   await other.waitFor({state:'detached'});
   await button('撤销').click();

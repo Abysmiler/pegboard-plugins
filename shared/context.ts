@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+
 // Opt-in for the two official pages only. Do not change the kit's defaults for other plugins.
 function editing(event: MouseEvent) {
   const target = event.target;
@@ -20,4 +22,13 @@ document.addEventListener('contextmenu', event => {
 // On Windows the menu key and Shift+F10 also supply coordinates (the centre of the target).
 export function menuPoint(event: MouseEvent) {
   return event.button === 2 ? { x: event.clientX, y: event.clientY } : undefined;
+}
+
+// A modal menu left in an unfocused frame would pull focus back from the next document.
+export function useMenuBlur(open: boolean, dismiss: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    window.addEventListener('blur', dismiss);
+    return () => window.removeEventListener('blur', dismiss);
+  }, [open, dismiss]);
 }

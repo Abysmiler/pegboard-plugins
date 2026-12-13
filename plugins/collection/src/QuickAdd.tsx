@@ -24,6 +24,11 @@ export function QuickAdd({ trigger, kind, draft, setDraft, saving, error, dismis
   // A non-modal React Aria popover dismisses on focus changes, not on a press on blank paper.
   useEffect(() => {
     function outside(e: PointerEvent) {
+      // A secondary press on the page behind the form must not open an entry menu through it.
+      if (e.button === 2 && e.target instanceof Node && !panel.current?.contains(e.target)) {
+        e.preventDefault();
+        return;
+      }
       if (!saving && e.target instanceof Node && !panel.current?.contains(e.target) && !trigger.current?.contains(e.target)) dismiss();
     }
     document.addEventListener('pointerdown', outside, true);

@@ -16,7 +16,7 @@ import { Check, Delete, Down, Grip, MoveTo, Note, NoDate, Pick, Repeat, Right, S
 import { facts, find, tomorrow } from './model.ts';
 import type { Data, List, Section, Task, View } from './model.ts';
 import { DayPicker, ListMenu } from './parts.tsx';
-import { menuPoint } from '../../../shared/context.ts';
+import { menuPoint, useMenuBlur } from '../../../shared/context.ts';
 import { TASK_TYPE } from './Sidebar.tsx';
 
 export type Actions = {
@@ -72,6 +72,7 @@ export function Tasks({ data, sections, view, today, selected, onSelect, folds, 
   empty: { icon: ReactNode; text: string };
 }) {
   const [menu, setMenu] = useState<{ id: string; x: number; y: number; source: HTMLElement; picking?: boolean } | null>(null);
+  useMenuBlur(!!menu, () => setMenu(null));
   const anchor = useRef<HTMLDivElement>(null);
   const listName = (id: string) => data.lists.find(l => l.id === id)?.name ?? '';
   const shown = sections.filter(s => !s.fold && s.tasks.length);
@@ -175,7 +176,7 @@ export function Tasks({ data, sections, view, today, selected, onSelect, folds, 
       })}
       <div ref={anchor} className="menu-anchor" style={menu ? { left: menu.x, top: menu.y } : undefined} />
       {menu && current && !menu.picking ? (
-        <Popover triggerRef={anchor} restoreFocus={() => menu.source} isOpen onOpenChange={open => { if (!open) setMenu(null); }} placement="bottom start" offset={2} className="popover task-menu pb-layer">
+        <Popover triggerRef={anchor} restoreFocus={() => document.hasFocus() ? menu.source : null} isOpen onOpenChange={open => { if (!open) setMenu(null); }} placement="bottom start" offset={2} className="popover task-menu pb-layer">
           <Menu aria-label={`任务：${current.title}`} className="menu" autoFocus="first" onAction={() => setMenu(state => state?.picking ? state : null)}>
             <MenuItem className="menu-item" onAction={() => act.done(current.id, current.done === null)}>
               <Check />{current.done === null ? '标为完成' : '标为未完成'}<kbd className="menu-hint">Ctrl+D</kbd>

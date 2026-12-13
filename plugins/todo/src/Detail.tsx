@@ -2,13 +2,13 @@
 // day, repeat and list sit in between. Closing it (Esc, ×) does not change anything.
 
 import { useEffect, useRef, useState } from 'react';
-import { Button, Menu, MenuTrigger, Popover, TextArea, TextField } from 'react-aria-components';
+import { Button, Menu, MenuTrigger, TextArea, TextField } from 'react-aria-components';
 import { REPEATS, dayLabel, weekday } from './dates.ts';
 import type { Day, Repeat as RepeatKind } from './dates.ts';
 import { Add, Calendar, Check, Close, Delete, Inbox, List, Repeat, Right, Star, StarFill } from './icons.tsx';
 import { INBOX, MAX_NOTE, MAX_TITLE } from './model.ts';
 import type { Data, Task } from './model.ts';
-import { DayPicker, ListMenu, fullDay, repeatItems } from './parts.tsx';
+import { DayPicker, ListMenu, ToolMenuTrigger, fullDay, repeatItems } from './parts.tsx';
 import { enter, escapeEdit } from './store.ts';
 
 export type DetailActions = {
@@ -70,21 +70,17 @@ export function Detail({ task, data, today, act, onClose }: { task: Task; data: 
             {picking ? <DayPicker triggerRef={dayButton} value={task.date} today={today} onPick={day => act.date(task.id, day)} onClose={() => setPicking(false)} placement="bottom end" /> : null}
           </div>
           <div className="field">
-            <MenuTrigger>
+            <ToolMenuTrigger>
               <Button className="field-button"><Repeat />{task.repeat ? <span>{REPEATS[task.repeat]}</span> : <span className="placeholder">重复</span>}</Button>
-              <Popover className="popover pb-layer" placement="bottom end">
-                <Menu aria-label="重复" className="menu">{repeatItems(task.repeat, r => act.repeat(task.id, r))}</Menu>
-              </Popover>
-            </MenuTrigger>
+              <Menu aria-label="重复" className="menu">{repeatItems(task.repeat, r => act.repeat(task.id, r))}</Menu>
+            </ToolMenuTrigger>
             {task.repeat ? <Button className="icon-button quiet" aria-label="不重复" onPress={() => act.repeat(task.id, null)}><Close size={16} /></Button> : null}
           </div>
           <div className="field">
-            <MenuTrigger>
+            <ToolMenuTrigger>
               <Button className="field-button">{task.list === INBOX ? <Inbox /> : <List />}<span>{list?.name}</span><Right className="field-more" /></Button>
-              <Popover className="popover pb-layer" placement="bottom end">
-                <ListMenu lists={data.lists} current={task.list} onPick={id => act.move(task.id, id)} label="清单" />
-              </Popover>
-            </MenuTrigger>
+              <ListMenu lists={data.lists} current={task.list} onPick={id => act.move(task.id, id)} label="清单" />
+            </ToolMenuTrigger>
           </div>
         </div>
 

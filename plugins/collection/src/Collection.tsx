@@ -3,7 +3,7 @@ import { Button, Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { add, categories, groups, setStatus, statuses, without } from './model.ts';
 import type { Kind, Library, Status } from './model.ts';
 import { QuickAdd, emptyDraft } from './QuickAdd.tsx';
-import { menuPoint } from '../../../shared/context.ts';
+import { menuPoint, useMenuBlur } from '../../../shared/context.ts';
 import { EntryMenu } from './EntryMenu.tsx';
 import type { Target } from './EntryMenu.tsx';
 import type { CollectionStore } from './storage.ts';
@@ -17,6 +17,7 @@ export function Collection({ store }: { store: CollectionStore }) {
   const [target,setTarget]=useState<Target|null>(null), [saving,setSaving]=useState(false), [error,setError]=useState('');
   const [notice,setNotice]=useState<{text:string; undo:boolean; id:string}|null>(null);
   const addButton=useRef<HTMLButtonElement>(null), searchField=useRef<HTMLInputElement>(null), scroller=useRef<HTMLDivElement>(null);
+  useMenuBlur(!!target, () => setTarget(null));
   const c=categories[kind], list=groups(store.value,kind,query);
   // The write receipt can arrive immediately before a frame. Wait for React to commit the
   // new groups, otherwise the button we focus may still be the one about to disappear.
@@ -85,7 +86,7 @@ export function Collection({ store }: { store: CollectionStore }) {
           <ul>{group.items.map(e => <li key={e.id}>
             <button type="button" className="item" data-entry={e.id} data-status={e.status} aria-haspopup="menu" aria-expanded={target?.entry.id===e.id}
               onClick={ev => options({entry:e, anchor:ev.currentTarget})}
-              onContextMenu={ev => options({entry:e, anchor:ev.currentTarget, point:menuPoint(ev.nativeEvent)})}>
+              onContextMenu={ev => mode !== 'add' && options({entry:e, anchor:ev.currentTarget, point:menuPoint(ev.nativeEvent)})}>
               <span className="name pb-copy">{e.title}</span><span className={byYear ? 'sr' : 'state'}>{c.states[statuses.indexOf(e.status)]}</span>
             </button>
           </li>)}</ul>

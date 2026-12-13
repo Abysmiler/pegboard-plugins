@@ -2,12 +2,12 @@
 // Every change goes through model.ts and is saved by store.ts.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, I18nProvider, Input, Menu, MenuItem, MenuTrigger, Popover, SearchField, Separator } from 'react-aria-components';
+import { Button, I18nProvider, Input, Menu, MenuItem, SearchField, Separator } from 'react-aria-components';
 import { parse } from './dates.ts';
 import { Add, Calendar, Clear, Delete, DoneCircle, Edit, List, Menu as MenuIcon, More, Search, Star, Sun, Warning } from './icons.tsx';
 import * as M from './model.ts';
 import type { Removed, View } from './model.ts';
-import { Confirm, UndoBar } from './parts.tsx';
+import { Confirm, UndoBar, ToolMenuTrigger } from './parts.tsx';
 import { Detail } from './Detail.tsx';
 import type { DetailActions } from './Detail.tsx';
 import { Sidebar } from './Sidebar.tsx';
@@ -230,16 +230,14 @@ export function App() {
               </div>
             )}
             {list && !finding ? (
-              <MenuTrigger>
+              <ToolMenuTrigger>
                 <Button className="icon-button" aria-label={`更多选项：${list.name}`}><More /></Button>
-                <Popover className="popover pb-layer" placement="bottom end">
-                  <Menu aria-label={`更多选项：${list.name}`} className="menu">
-                    {list.id !== M.INBOX ? <MenuItem className="menu-item" onAction={() => setRenaming(true)}><Edit />重命名清单</MenuItem> : null}
-                    <MenuItem className="menu-item" onAction={deleteDone} isDisabled={!data.tasks.some(t => t.list === list.id && t.done !== null)}><Delete />删除已完成的任务…</MenuItem>
-                    {list.id !== M.INBOX ? <><Separator className="menu-separator" /><MenuItem className="menu-item" onAction={deleteList}><Delete />删除清单…</MenuItem></> : null}
-                  </Menu>
-                </Popover>
-              </MenuTrigger>
+                <Menu aria-label={`更多选项：${list.name}`} className="menu">
+                  {list.id !== M.INBOX ? <MenuItem className="menu-item" onAction={() => setRenaming(true)}><Edit />重命名清单</MenuItem> : null}
+                  <MenuItem className="menu-item" onAction={deleteDone} isDisabled={!data.tasks.some(t => t.list === list.id && t.done !== null)}><Delete />删除已完成的任务…</MenuItem>
+                  {list.id !== M.INBOX ? <><Separator className="menu-separator" /><MenuItem className="menu-item" onAction={deleteList}><Delete />删除清单…</MenuItem></> : null}
+                </Menu>
+              </ToolMenuTrigger>
             ) : null}
           </header>
 
