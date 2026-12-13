@@ -49,11 +49,17 @@ try {
         const pending = f.getByRole('status');
         await pending.waitFor();
         assert.equal(await f.getByText(/^正在读取/).count(), 0, 'do not flash a second, tool-specific loading page');
-        await pending.getByText('正在打开…', { exact: true }).waitFor();
+        const caption = pending.getByText('正在打开…', { exact: true });
+        assert.equal(await caption.evaluate(el => {
+          // Inspect the fast path even if the test runner attached after the delay.
+          for (const animation of el.getAnimations()) animation.currentTime = 0;
+          return getComputedStyle(el).visibility;
+        }), 'hidden', 'fast reads must not flash a caption');
+        await caption.waitFor();
         assert.equal(await f.locator('button:visible, input:visible').count(), 0);
         await p.evaluate(() => window.respond());
         await f.locator(open).waitFor();
-        await pending.getByText('正在打开…', { exact: true }).waitFor({ state: 'hidden' });
+        await pending.waitFor({ state: 'hidden' });
       }
       // A parent frame tick does not prove the sandbox was painted. Observe a full visibility cycle
       // from inside the frame so a very fast test cannot collapse the two switches into one paint.
