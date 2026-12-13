@@ -63,6 +63,24 @@ try {
   await page.mouse.move(0, 0);
   await row.and(page.locator('[data-selected]:not([data-hovered])')).waitFor();
   assert.notEqual((await paint(row))[0], hover[0]);
+  await focused(row);
+  await row.dispatchEvent('keydown', { key: 'Escape', keyCode: 229, isComposing: true });
+  assert.ok(await close.isVisible(), 'composing Esc leaves the selected task alone');
+  await page.keyboard.press('Escape');
+  await close.waitFor({ state: 'detached' });
+  await focused(row);
+  assert.equal(await row.getAttribute('data-selected'), null);
+  await row.getByText('归还图书').click();
+  await close.waitFor();
+  await row.getByText('归还图书').click();
+  assert.ok(await close.isVisible(), 'a second click does not deselect the task');
+  const title = page.getByRole('textbox', { name: '任务名', exact: true });
+  await title.fill('归还图书草稿');
+  await title.dispatchEvent('keydown', { key: 'Escape', keyCode: 229, isComposing: true });
+  assert.equal(await title.inputValue(), '归还图书草稿');
+  await title.press('Escape');
+  assert.equal(await title.inputValue(), '归还图书');
+  assert.ok(await close.isVisible(), 'cancelling an edit is not closing a task');
   await close.click();
 
   await page.keyboard.press('Control+n');
@@ -160,5 +178,15 @@ try {
   await page.setViewportSize({ width: 380, height: 420 });
   await long.waitFor();
   assert.ok(await page.locator('.scroll').evaluate(n => n.scrollWidth <= n.clientWidth));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await button('新建清单').click();
+  const listName = page.getByRole('textbox', { name: '清单名称' });
+  await listName.fill('中文草稿');
+  await listName.dispatchEvent('keydown', { key: 'Escape', keyCode: 229 });
+  assert.ok(await listName.isVisible());
+  await listName.dispatchEvent('keydown', { key: 'Escape', isComposing: true });
+  assert.equal(await listName.inputValue(), '中文草稿');
+  await listName.press('Escape');
+  await listName.waitFor({ state: 'detached' });
   console.log('PASS todo: row states, first click after adding, shortcuts, drafts, IME, add hints, drawer, wide layout and wrapping');
 } finally { await browser.close(); }
