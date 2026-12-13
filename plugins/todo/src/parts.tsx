@@ -7,7 +7,7 @@ import {
   Button, Calendar, CalendarCell, CalendarGrid, CalendarGridBody, CalendarGridHeader, CalendarHeaderCell, Dialog, Heading,
   Menu, MenuItem, MenuTrigger, Modal, ModalOverlay, Popover,
 } from 'react-aria-components';
-import { useMenuBlur } from '../../../shared/context.ts';
+import { restoreMenuFocus, useMenuBlur } from '../../../shared/context.ts';
 import { REPEATS, addDays, dayLabel, nextMonday, weekday } from './dates.ts';
 import type { Day, Repeat } from './dates.ts';
 import { Check, Left, Pick, Right, Sun, Tomorrow } from './icons.tsx';
@@ -44,24 +44,20 @@ export function Confirm({ title, children, action, onConfirm, onCancel }: {
   );
 }
 
-function restoreHere<T>({ defaultTarget }: { defaultTarget: T | null }) {
-  return document.hasFocus() ? defaultTarget : null;
-}
-
 export function ToolMenuTrigger({ children: [trigger, menu] }: { children: [ReactNode, ReactNode] }) {
   const [open, setOpen] = useState(false);
   useMenuBlur(open, () => setOpen(false));
   return (
     <MenuTrigger isOpen={open} onOpenChange={setOpen}>
       {trigger}
-      <Popover className="popover pb-layer" placement="bottom end" restoreFocus={restoreHere}>{menu}</Popover>
+      <Popover className="popover pb-layer" placement="bottom end" restoreFocus={restoreMenuFocus()}>{menu}</Popover>
     </MenuTrigger>
   );
 }
 
 /** Picks a day: 今天, 明天, 下周一, or any day on the calendar. */
-export function DayPicker({ triggerRef, value, today, onPick, onClose, placement = 'bottom start' }: {
-  triggerRef: RefObject<Element | null>; value: Day | null; today: Day; onPick: (day: Day) => void; onClose: () => void;
+export function DayPicker({ triggerRef, source, value, today, onPick, onClose, placement = 'bottom start' }: {
+  triggerRef: RefObject<Element | null>; source?: HTMLElement; value: Day | null; today: Day; onPick: (day: Day) => void; onClose: () => void;
   placement?: 'bottom start' | 'bottom end' | 'left top';
 }) {
   useMenuBlur(true, onClose);
@@ -72,7 +68,7 @@ export function DayPicker({ triggerRef, value, today, onPick, onClose, placement
   ];
   const pick = (day: Day) => { onPick(day); onClose(); };
   return (
-    <Popover triggerRef={triggerRef} restoreFocus={restoreHere} isOpen onOpenChange={open => { if (!open) onClose(); }} placement={placement} offset={6} className="popover pb-layer">
+    <Popover triggerRef={triggerRef} restoreFocus={restoreMenuFocus(source)} isOpen onOpenChange={open => { if (!open) onClose(); }} placement={placement} offset={6} className="popover pb-layer">
       <Dialog aria-label="选择日期" className="day-picker">
         <div className="quick">
           {quick.map(([label, day, icon]) => (

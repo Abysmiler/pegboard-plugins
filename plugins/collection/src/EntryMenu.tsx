@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Dialog, Menu, MenuItem, Popover, Separator } from 'react-aria-components';
+import { restoreMenuFocus } from '../../../shared/context.ts';
 import { categories, readYear, statuses } from './model.ts';
 import type { Entry, Status } from './model.ts';
 
@@ -21,7 +22,7 @@ export function EntryMenu({ target, saving, writeError, close, change, remove }:
   }
   return <>
     {target.point && <span ref={point} aria-hidden style={{position:'fixed', pointerEvents:'none', left:target.point.x, top:target.point.y}} />}
-    <Popover isOpen restoreFocus={() => document.hasFocus() ? anchor : null} triggerRef={target.point ? point : anchorRef} placement={target.point ? 'bottom start' : 'bottom end'} isKeyboardDismissDisabled={pane === 'year'} offset={2} containerPadding={6}
+    <Popover isOpen restoreFocus={restoreMenuFocus(anchor)} triggerRef={target.point ? point : anchorRef} placement={target.point ? 'bottom start' : 'bottom end'} isKeyboardDismissDisabled={pane === 'year'} offset={2} containerPadding={6}
     className="pop pb-layer" aria-label={`${entry.title}的选项`} onOpenChange={open => { if (!open) close(); }}>
     {pane === 'status' ? <Menu aria-label={`${entry.title}的状态`} className="menu" autoFocus="first" onAction={key => {
       if (saving) return;

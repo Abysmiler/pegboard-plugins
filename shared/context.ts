@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import type { PopoverProps } from 'react-aria-components';
 
 // Opt-in for the two official pages only. Do not change the kit's defaults for other plugins.
 function editing(event: MouseEvent) {
@@ -22,6 +23,15 @@ document.addEventListener('contextmenu', event => {
 // On Windows the menu key and Shift+F10 also supply coordinates (the centre of the target).
 export function menuPoint(event: MouseEvent) {
   return event.button === 2 ? { x: event.clientX, y: event.clientY } : undefined;
+}
+
+// Popover forwards this callback to FocusScope. There null means "use the default"; only
+// false vetoes restoration. Popover's narrower 1.23 type omits the boolean result.
+export function restoreMenuFocus(source?: HTMLElement) {
+  return (({ defaultTarget }) => {
+    const target = source ?? defaultTarget;
+    return document.hasFocus() && target?.isConnected ? target : false;
+  }) as PopoverProps['restoreFocus'];
 }
 
 // A modal menu left in an unfocused frame would pull focus back from the next document.
