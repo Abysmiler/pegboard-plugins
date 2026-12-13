@@ -73,6 +73,10 @@ export function useToday(): Day {
   return today;
 }
 
+export function escapeEdit(e: { key: string; nativeEvent: KeyboardEvent }) {
+  return e.key === 'Escape' && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229;
+}
+
 /**
  * Enter that means “done”: not Shift+Enter, and not the Enter that picks a word in a Chinese input method (the browser
  * reports it while composing, or as key code 229).

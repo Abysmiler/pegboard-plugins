@@ -13,7 +13,7 @@ import type { DetailActions } from './Detail.tsx';
 import { Sidebar } from './Sidebar.tsx';
 import { Tasks } from './Tasks.tsx';
 import type { Actions } from './Tasks.tsx';
-import { enter, newId, useToday, useTodo } from './store.ts';
+import { enter, escapeEdit, newId, useToday, useTodo } from './store.ts';
 
 const WEEK = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
 const typing = () => {
@@ -206,7 +206,7 @@ export function App() {
               <div className="find-active" onKeyDownCapture={e => {
                 if (e.key !== 'Escape') return;
                 e.stopPropagation();
-                if (!e.nativeEvent.isComposing && e.keyCode !== 229) closeInput();
+                if (escapeEdit(e)) closeInput();
               }}>
                 <SearchField aria-label="搜索任务" value={query} onChange={q => { setQuery(q); setSelected(null); }} className="search">
                   <Search size={16} />
@@ -263,7 +263,7 @@ export function App() {
                   maxLength={M.MAX_TITLE}
                   autoComplete="off"
                   onKeyDown={e => {
-                    if (e.key === 'Escape' && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+                    if (escapeEdit(e)) {
                       e.stopPropagation();
                       closeInput();
                       return;
@@ -332,7 +332,7 @@ function ListName({ name, onDone }: { name: string; onDone: (name: string | null
       onBlur={e => finish(e.currentTarget.value.trim() || null)}
       onKeyDown={e => {
         if (enter(e)) finish(e.currentTarget.value.trim() || null);
-        if (e.key === 'Escape') { e.stopPropagation(); finish(null); }
+        if (escapeEdit(e)) { e.stopPropagation(); finish(null); }
       }}
     />
   );

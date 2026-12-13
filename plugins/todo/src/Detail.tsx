@@ -9,7 +9,7 @@ import { Add, Calendar, Check, Close, Delete, Inbox, List, Repeat, Right, Star, 
 import { INBOX, MAX_NOTE, MAX_TITLE } from './model.ts';
 import type { Data, Task } from './model.ts';
 import { DayPicker, ListMenu, fullDay, repeatItems } from './parts.tsx';
-import { enter } from './store.ts';
+import { enter, escapeEdit } from './store.ts';
 
 export type DetailActions = {
   rename: (id: string, title: string) => void;
@@ -114,7 +114,7 @@ function Editable({ value, label, max, className, onCommit }: { value: string; l
         onBlur={commit}
         onKeyDown={e => {
           if (enter(e)) { e.preventDefault(); (e.target as HTMLTextAreaElement).blur(); }
-          if (e.key === 'Escape' && text !== value) { e.stopPropagation(); setText(value); }
+          if (escapeEdit(e) && text !== value) { e.stopPropagation(); setText(value); }
         }}
         ref={autoSize}
         onInput={e => fit(e.currentTarget)}
