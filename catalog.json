@@ -2,9 +2,35 @@
   "format": 1,
   "plugins": [
     {
+      "id": "collection",
+      "summary": "记录书籍、影视和游戏。",
+      "releases": [
+        {
+          "name": "收藏",
+          "version": "0.0.2",
+          "category": "生活",
+          "contract": {
+            "min": 1,
+            "max": 1
+          },
+          "sha256": "9b320743f4f16a4d81c171142ff6296d0c91a2b0214f0996f72de74ce9896be6"
+        }
+      ]
+    },
+    {
       "id": "todo",
       "summary": "用清单整理任务，安排日期和重复事项。",
       "releases": [
+        {
+          "name": "待办",
+          "version": "0.0.2",
+          "category": "效率",
+          "contract": {
+            "min": 1,
+            "max": 1
+          },
+          "sha256": "9c0662249606ae3b54e694345301579d08cd4974827e4c723581773b50fc99c8"
+        },
         {
           "version": "0.0.1",
           "name": "待办",
